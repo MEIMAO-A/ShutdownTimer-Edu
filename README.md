@@ -5,7 +5,7 @@ MEIMAO-A 组织维护的 ShutdownTimer 教育分支版。自 `v1.3.0.0` 起，Fo
 - 当前版本：`v1.3.0.0`（构建配置 `EducationBuild=true` / `-Edu`）
 - 仓库：<https://github.com/MEIMAO-A/ShutdownTimer-Edu>
 - 更新渠道：`Education`
-- 旧仓库 `MEIMAOA/ShutdownTimer-Edu` 的源码、标签和全部 27 个历史 Release（29 个资产）已迁移到本仓库，旧仓库仅归档保留。
+- 原仓库 `MEIMAOA/ShutdownTimer-Edu` 的源码、标签和全部 27 个历史 Release（29 个资产）已迁移到本仓库；原仓库已取消归档并同步接收本版本的提交、标签与 Release，两处均可获取并构建最新教育版。
 
 ## 内置 FolderGuard
 
