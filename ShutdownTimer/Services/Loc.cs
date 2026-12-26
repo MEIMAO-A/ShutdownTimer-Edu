@@ -825,6 +825,18 @@ namespace ShutdownTimer.Services
             Add("关机提醒", "關機提醒", "Shutdown reminder", "シャットダウン通知", "종료 알림");
             Add("将在 1 分钟后自动关机。", "將在 1 分鐘後自動關機。", "The PC will shut down automatically in 1 minute.", "1 分後に自動でシャットダウンします。", "1분 후에 자동으로 종료됩니다.");
             Add("已重置权限，正在重新尝试解锁…", "已重設權限，正在重新嘗試解鎖…", "Permissions reset; retrying unlock…", "アクセス許可をリセットしました。解除を再試行中…", "권한을 재설정했습니다. 잠금 해제를 다시 시도하는 중…");
+            Add("正在解密并解锁访问，请稍候…", "正在解密並解鎖存取，請稍候…", "Decrypting and unlocking access, please wait…", "復号してアクセスを解除しています。お待ちください…", "복호화하여 접근 잠금을 해제하는 중입니다. 잠시 기다리세요…");
+            Add("关闭保护并解密全部", "關閉保護並解密全部", "Disable protection & decrypt all", "保護を無効化してすべて復号", "보호 해제 및 모두 복호화");
+            Add("关闭文件夹保护并解密全部？", "關閉資料夾保護並解密全部？", "Disable folder protection and decrypt everything?", "フォルダー保護を無効にしてすべて復号しますか？", "폴더 보호를 해제하고 모두 복호화할까요?");
+            Add("将解锁 ACL、解密所有受保护文件夹的内容、解除 EFS 加密并恢复默认权限，然后清空受保护列表（访问密码保留）。\n\n实验性功能遇到问题时可用此操作恢复原状。继续？", "將解鎖 ACL、解密所有受保護資料夾的內容、解除 EFS 加密並還原預設權限，然後清空受保護清單（存取密碼保留）。\n\n實驗性功能遇到問題時可用此操作還原原狀。繼續？", "This will unlock ACLs, decrypt all protected folders, remove EFS encryption, restore default permissions and clear the protected list (the access password is kept).\n\nUse it to restore normal state if the experimental feature causes problems. Continue?", "ACL のロックを解除し、保護されたすべてのフォルダーを復号し、EFS 暗号化を解除して既定のアクセス許可に戻し、保護リストを空にします（アクセス パスワードは保持）。\n\n実験的機能で問題が起きたときはこの操作で元に戻せます。続けますか？", "ACL 잠금을 해제하고 보호된 모든 폴더를 복호화하며 EFS 암호화를 제거하고 기본 권한으로 되돌린 뒤 보호 목록을 비웁니다(접근 비밀번호는 유지).\n\n실험적 기능에 문제가 생기면 이 작업으로 원래 상태로 되돌릴 수 있습니다. 계속할까요?");
+            Add("关闭并解密", "關閉並解密", "Disable and decrypt", "無効化して復号", "해제 및 복호화");
+            Add("正在关闭文件夹保护并解密全部…", "正在關閉資料夾保護並解密全部…", "Disabling folder protection and decrypting everything…", "フォルダー保護を無効化してすべて復号しています…", "폴더 보호를 해제하고 모두 복호화하는 중…");
+            Add("已关闭文件夹保护并解密全部。", "已關閉資料夾保護並解密全部。", "Folder protection disabled; everything decrypted.", "フォルダー保護を無効化し、すべて復号しました。", "폴더 보호를 해제하고 모두 복호화했습니다.");
+            Add("已关闭文件夹保护", "已關閉資料夾保護", "Folder protection disabled", "フォルダー保護を無効化しました", "폴더 보호 해제됨");
+            Add("已解密所有受保护文件夹并恢复访问。", "已解密所有受保護資料夾並恢復存取。", "All protected folders were decrypted and access restored.", "保護されたすべてのフォルダーを復号し、アクセスを回復しました。", "보호된 모든 폴더를 복호화하고 접근을 복원했습니다.");
+            Add("关闭保护失败：", "關閉保護失敗：", "Failed to disable protection: ", "保護の無効化に失敗しました: ", "보호 해제 실패: ");
+            Add("关闭保护失败", "關閉保護失敗", "Failed to disable protection", "保護の無効化に失敗しました", "보호 해제 실패");
+            Add("⚠ 实验性功能：文件夹保护（EFS + ACL + 密码派生加密）目前为实验性功能，需要访问密码才能使用。如遇问题可点击「关闭保护并解密全部」恢复原状。", "⚠ 實驗性功能：資料夾保護（EFS + ACL + 密碼衍生加密）目前為實驗性功能，需要存取密碼才能使用。如遇問題可點擊「關閉保護並解密全部」還原原狀。", "⚠ Experimental: folder protection (EFS + ACL + password-derived encryption) is experimental and requires the access password. If problems occur, click \"Disable protection & decrypt all\" to restore.", "⚠ 実験的機能：フォルダー保護（EFS + ACL + パスワード由来の暗号化）は実験的機能であり、アクセス パスワードが必要です。問題が起きた場合は「保護を無効化してすべて復号」で元に戻せます。", "⚠ 실험적 기능: 폴더 보호(EFS + ACL + 비밀번호 파생 암호화)는 실험적 기능이며 접근 비밀번호가 필요합니다. 문제가 생기면 \"보호 해제 및 모두 복호화\"로 되돌릴 수 있습니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

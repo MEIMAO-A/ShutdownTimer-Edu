@@ -349,7 +349,7 @@ namespace ShutdownTimer.Pages
 
         private async void TryUnlock()
         {
-            if (_service is null) return;
+            if (_service is null || _busy) return;
 
             if (DateTime.Now < _blockedUntil)
             {
@@ -398,32 +398,44 @@ namespace ShutdownTimer.Pages
             UnlockPasswordBox.Password = string.Empty;
             UnlockErrorText.Visibility = Visibility.Collapsed;
 
-            // 验证通过后自动解锁访问（用密码派生密钥解密 + 恢复 ACL），否则受保护文件夹仍处于硬锁定状态，
-            // 页面里的添加子文件夹 / 增强保护等操作会因 ACL 被移除而失败。
-            bool unlockedOk = false;
-            string unlockError = "";
+            if (_busy) return;
+            _busy = true;
             try
             {
-                var r = await _service.UnlockAccessAsync(VaultProgressHandler);
-            VaultProgressBar.Visibility = Visibility.Collapsed;
-                unlockedOk = r.ok;
-                unlockError = r.error;
+                // 立即进入管理界面并显示进度（解密大文件可能耗时数十秒到数分钟）
+                RefreshAll();
+                ShowActionMessage(Loc.T("正在解密并解锁访问，请稍候…"));
+                UpdateVaultUi();
+
+                bool unlockedOk = false;
+                string unlockError = "";
+                try
+                {
+                    var r = await _service.UnlockAccessAsync(VaultProgressHandler);
+                    VaultProgressBar.Visibility = Visibility.Collapsed;
+                    unlockedOk = r.ok;
+                    unlockError = r.error;
+                }
+                catch (Exception ex) { unlockError = ex.Message; }
+
+                RefreshAll();
+
+                if (unlockedOk)
+                    ShowActionMessage(Loc.T("已解锁访问。用完请点击「加密并重新锁定」。"));
+                else if (!string.IsNullOrEmpty(unlockError))
+                    ShowActionMessage(Loc.T("解锁失败：") + unlockError);
+
+                UpdateVaultUi();
+
+                if (!unlockedOk && _service.LastUnlockFailures.Count > 0)
+                    _ = ShowAclRepairPromptAsync(_service.LastUnlockFailures[0]);
             }
-            catch (Exception ex) { unlockError = ex.Message; }
-
-            RefreshAll();
-
-            if (unlockedOk)
-                ShowActionMessage(Loc.T("已解锁访问。用完请点击「加密并重新锁定」。"));
-            else if (!string.IsNullOrEmpty(unlockError))
-                ShowActionMessage(Loc.T("解锁失败：") + unlockError);
-
-            UpdateVaultUi();
-
-            if (!unlockedOk && _service.LastUnlockFailures.Count > 0)
-                _ = ShowAclRepairPromptAsync(_service.LastUnlockFailures[0]);
+            finally
+            {
+                _busy = false;
+                UpdateVaultUi();
+            }
         }
-
         // ==================== 状态操作 ====================
 
         private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshManage();
@@ -750,6 +762,52 @@ namespace ShutdownTimer.Pages
             }
         }
 
+        private async void DisableProtection_Click(object sender, RoutedEventArgs e)
+        {
+            if (_service is null || _busy) return;
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("关闭文件夹保护并解密全部？"),
+                Content = Loc.T("将解锁 ACL、解密所有受保护文件夹的内容、解除 EFS 加密并恢复默认权限，然后清空受保护列表（访问密码保留）。\n\n实验性功能遇到问题时可用此操作恢复原状。继续？"),
+                PrimaryButtonText = Loc.T("关闭并解密"),
+                CloseButtonText = Loc.T("取消"),
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            _busy = true;
+            ShowActionMessage(Loc.T("正在关闭文件夹保护并解密全部…"));
+            try
+            {
+                bool ok = false; string error = "";
+                try
+                {
+                    var r = await _service.DisableProtectionAsync(VaultProgressHandler);
+                    ok = r.ok; error = r.error;
+                }
+                catch (Exception ex) { error = ex.Message; }
+                VaultProgressBar.Visibility = Visibility.Collapsed;
+
+                if (ok)
+                {
+                    RefreshAll();
+                    ShowActionMessage(Loc.T("已关闭文件夹保护并解密全部。"));
+                    NotificationService.Show(Loc.T("已关闭文件夹保护"), Loc.T("已解密所有受保护文件夹并恢复访问。"));
+                }
+                else
+                {
+                    ShowActionMessage(Loc.T("关闭保护失败：") + error);
+                    await ShowMessageAsync(Loc.T("关闭保护失败"), error);
+                }
+            }
+            finally
+            {
+                _busy = false;
+                UpdateVaultUi();
+            }
+        }
         // ==================== 受保护文件夹 ====================
 
         private void FolderTree_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)

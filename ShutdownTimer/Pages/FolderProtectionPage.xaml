@@ -21,7 +21,12 @@
                        Text="FolderGuard 已内置到 ShutdownTimer：密码遮罩、子文件夹分级保护、单独密码、EFS + ACL 增强保护与录屏检测。"
                        Style="{ThemeResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Margin="0,4,0,16"
+                       Margin="0,4,0,4"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="⚠ 实验性功能：文件夹保护（EFS + ACL + 密码派生加密）目前为实验性功能，需要访问密码才能使用。如遇问题可点击「关闭保护并解密全部」恢复原状。"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                       Margin="0,0,0,16"
                        TextWrapping="Wrap"/>
         </StackPanel>
 
@@ -214,6 +219,9 @@
                                 <Button x:Name="RecoveryCodeButton"
                                         Content="生成恢复码"
                                         Click="GenerateRecoveryCode_Click"/>
+                                <Button x:Name="DisableProtectionButton"
+                                        Content="关闭保护并解密全部"
+                                        Click="DisableProtection_Click"/>
                             </StackPanel>
                             <TextBlock x:Name="VaultCountdownText"
                                        Style="{ThemeResource CaptionTextBlockStyle}"

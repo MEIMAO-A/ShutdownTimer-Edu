@@ -499,6 +499,46 @@ namespace ShutdownTimer.Services
             AutoRelockAt = null;
         }
 
+        /// <summary>
+        /// 关闭文件夹保护：解锁 ACL、解密保管箱文件、解除 EFS 加密并恢复默认 ACL，再清空受保护列表（保留访问密码）。
+        /// 需要先用访问密码验证（内存中有已派生的密钥）。
+        /// </summary>
+        public async Task<(bool ok, string error)> DisableProtectionAsync(Action<int, int>? progress = null)
+        {
+            byte[]? key = _vaultKey;
+            if (key == null) return (false, "需要先输入访问密码。");
+
+            var folders = Store.Config.ProtectedFolders.OrderBy(x => x.Length).ToList();
+            var errors = new List<string>();
+            await Task.Run(() =>
+            {
+                foreach (string folder in folders)
+                {
+                    try
+                    {
+                        FolderProtectionEnhancer.UnlockAccess(folder, out _);
+                        if (!Directory.Exists(folder)) continue;
+                        VaultCrypto.DecryptFolder(folder, key, progress);
+                        if (!FolderProtectionEnhancer.Disable(folder, out string e)) errors.Add(folder + "：" + e);
+                    }
+                    catch (Exception ex) { errors.Add(folder + "：" + ex.Message); }
+                }
+            });
+
+            if (errors.Count > 0) return (false, string.Join("\n", errors));
+
+            Store.Config.ProtectedFolders.Clear();
+            Store.Config.EnhancedFolders.Clear();
+            Store.Config.FolderPasswords.Clear();
+            Store.Save();
+            _accessUnlocked = false;
+            StopAutoRelock();
+            try { _engine.Start(); _engine.ForceRelock(); } catch { }
+            StateChanged?.Invoke();
+            Log.Info("已关闭文件夹保护并解密全部");
+            AuditLog.Write("已关闭文件夹保护并解密全部");
+            return (true, "");
+        }
         public void Dispose()
         {
             if (_disposed) return;
