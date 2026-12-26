@@ -278,6 +278,9 @@ namespace ShutdownTimer.Services
             return (true, "");
         }
         /// <summary>重新锁定：用密码派生密钥加密所有受保护文件夹，并移除当前用户的 ACL 访问。</summary>
+        /// <summary>最近一次「加密并重新锁定」时出错的文件列表。</summary>
+        public IReadOnlyList<string> LastRelockFailures { get; private set; } = Array.Empty<string>();
+
         public async Task<(bool ok, string error)> RelockAccessAsync(Action<int, int>? progress = null)
         {
             if (!_accessUnlocked) return (true, "");
@@ -285,6 +288,7 @@ namespace ShutdownTimer.Services
             if (key == null) return (false, "缺少密钥，无法加密。");
 
             var folders = Store.Config.ProtectedFolders.OrderBy(x => x.Length).ToList();
+            var failedFiles = new List<string>();
             var result = await Task.Run(() =>
             {
                 string firstError = "";
@@ -295,23 +299,39 @@ namespace ShutdownTimer.Services
                     {
                         if (!Directory.Exists(folder)) continue;
                         var r = VaultCrypto.EncryptFolder(folder, key, progress);
-                        if (r.Failed > 0) { allOk = false; firstError = r.LastError ?? "加密失败"; }
-                        if (!FolderProtectionEnhancer.LockAccess(folder, out string e)) { allOk = false; firstError = e; }
+                        if (r.Failed > 0)
+                        {
+                            allOk = false;
+                            if (firstError.Length == 0) firstError = r.LastError ?? "加密失败";
+                            failedFiles.AddRange(r.FailedFiles);
+                            Log.Warn($"加密有 {r.Failed} 个文件失败（已跳过）：{r.LastError}");
+                        }
+                        if (!FolderProtectionEnhancer.LockAccess(folder, out string e))
+                        {
+                            allOk = false;
+                            if (firstError.Length == 0) firstError = e;
+                        }
                     }
-                    catch (Exception ex) { allOk = false; firstError = ex.Message; }
+                    catch (Exception ex)
+                    {
+                        allOk = false;
+                        if (firstError.Length == 0) firstError = ex.Message;
+                    }
                 }
                 return (allOk, firstError);
             });
+
+            LastRelockFailures = failedFiles;
 
             _accessUnlocked = false;
             StopAutoRelock();
             try { _engine.Start(); _engine.ForceRelock(); } catch { }
             StateChanged?.Invoke();
             Log.Info("已重新锁定访问：" + (result.Item1 ? "加密完成" : result.Item2));
-            AuditLog.Write(result.Item1 ? "重新锁定：加密完成" : "重新锁定失败：" + result.Item2);
+            AuditLog.Write(result.Item1 ? "重新锁定：加密完成"
+                : "重新锁定：" + (failedFiles.Count > 0 ? "部分文件无法加密（已跳过）：" + string.Join(" | ", failedFiles) : "") + " " + result.Item2);
             return result;
         }
-
         /// <summary>
         /// 新加入的受保护文件夹：在后台用密码派生密钥加密文件内容并移除当前用户 ACL。
         /// 解锁期间跳过（保持明文可用，下次重新锁定时再加密）。

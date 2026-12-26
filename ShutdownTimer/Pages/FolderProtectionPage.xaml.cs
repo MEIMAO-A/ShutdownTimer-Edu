@@ -733,6 +733,9 @@ namespace ShutdownTimer.Pages
                     ShowActionMessage(Loc.T("加密失败：") + error);
                     NotificationService.Show(Loc.T("加密失败"), error);
                     await ShowMessageAsync(Loc.T("加密失败"), error);
+                    var fails = _service.LastRelockFailures;
+                    if (fails != null && fails.Count > 0)
+                        _ = ShowAclRepairPromptAsync(fails[0]);
                 }
             }
             catch (Exception ex)

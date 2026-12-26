@@ -253,6 +253,7 @@ public static class VaultCrypto
         public int Processed;
         public int Failed;
         public string? LastError;
+        public List<string> FailedFiles = new();
     }
 
     public static FolderResult EncryptFolder(string folder, byte[] key, Action<int, int>? progress = null)
@@ -276,6 +277,7 @@ public static class VaultCrypto
             {
                 result.Failed++;
                 result.LastError = file + "：" + ex.Message;
+                result.FailedFiles.Add(file);
             }
         }
         return result;
@@ -302,6 +304,7 @@ public static class VaultCrypto
             {
                 result.Failed++;
                 result.LastError = file + "：" + ex.Message;
+                result.FailedFiles.Add(file);
             }
         }
         return result;
