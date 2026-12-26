@@ -824,6 +824,7 @@ namespace ShutdownTimer.Services
             Add("验证", "驗證", "Verify", "確認", "확인");
             Add("关机提醒", "關機提醒", "Shutdown reminder", "シャットダウン通知", "종료 알림");
             Add("将在 1 分钟后自动关机。", "將在 1 分鐘後自動關機。", "The PC will shut down automatically in 1 minute.", "1 分後に自動でシャットダウンします。", "1분 후에 자동으로 종료됩니다.");
+            Add("已重置权限，正在重新尝试解锁…", "已重設權限，正在重新嘗試解鎖…", "Permissions reset; retrying unlock…", "アクセス許可をリセットしました。解除を再試行中…", "권한을 재설정했습니다. 잠금 해제를 다시 시도하는 중…");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

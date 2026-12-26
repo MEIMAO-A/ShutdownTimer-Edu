@@ -252,6 +252,8 @@ internal static class FolderProtectionEnhancer
             exitCode = p.ExitCode;
             if (exitCode != 0) { error = $"icacls 退出码 {exitCode}"; return false; }
             Log.Info($"已以管理员身份重置 ACL：{folder}");
+            // 把所有者设为当前用户：之后锁定/解锁就不再需要管理员权限
+            try { RunTool("icacls.exe", $"\"{folder}\" /setowner \"{CurrentUser}\" /T /C /Q"); } catch { }
             return true;
         }
         catch (Exception ex)

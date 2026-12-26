@@ -231,6 +231,9 @@ namespace ShutdownTimer.Services
         }
 
         /// <summary>用已缓存的密码派生密钥解密所有受保护文件夹并恢复 ACL（解锁访问）。</summary>
+        /// <summary>最近一次解锁失败（部分）的文件夹列表。</summary>
+        public IReadOnlyList<string> LastUnlockFailures { get; private set; } = Array.Empty<string>();
+
         public async Task<(bool ok, string error)> UnlockAccessAsync(Action<int, int>? progress = null)
         {
             byte[]? key = _vaultKey;
@@ -239,38 +242,41 @@ namespace ShutdownTimer.Services
 
             // 按路径长度升序：先解锁父目录，子目录才可访问。
             var folders = Store.Config.ProtectedFolders.OrderBy(x => x.Length).ToList();
-            var result = await Task.Run(() =>
+            var failed = new List<string>();
+            string firstError = "";
+            await Task.Run(() =>
             {
                 foreach (string folder in folders)
                 {
                     try
                     {
-                        // 先恢复 ACL（硬锁定的文件夹 Directory.Exists 会返回 false，不能据此跳过）
                         if (!FolderProtectionEnhancer.UnlockAccess(folder, out string e))
                         {
-                            if (!Directory.Exists(folder)) continue;   // 文件夹已不存在 → 跳过
-                            return (false, e);
+                            // 单个文件夹 ACL 改不动（例如所有者不是当前用户）→ 记下来并继续处理其它文件夹
+                            if (Directory.Exists(folder)) { failed.Add(folder); firstError = e; }
+                            continue;
                         }
                         if (!Directory.Exists(folder)) continue;
                         var d = VaultCrypto.DecryptFolder(folder, key, progress);
-                        if (d.Failed > 0) return (false, d.LastError ?? "解密失败");
+                        if (d.Failed > 0) { failed.Add(folder); firstError = d.LastError ?? "解密失败"; }
                     }
-                    catch (Exception ex) { return (false, ex.Message); }
+                    catch (Exception ex) { failed.Add(folder); firstError = ex.Message; }
                 }
-                return (true, "");
             });
 
-            if (!result.Item1) { AuditLog.Write("解锁访问失败：" + result.Item2); return result; }
+            LastUnlockFailures = failed;
 
             _accessUnlocked = true;
             try { _engine.Stop(); } catch { }
             StartAutoRelock();
             StateChanged?.Invoke();
-            Log.Info("已用密码派生密钥解锁访问");
-            AuditLog.Write("解锁访问成功");
-            return result;
-        }
+            Log.Info("已用密码派生密钥解锁访问" + (failed.Count > 0 ? "（部分文件夹失败：" + string.Join(" | ", failed) + "）" : ""));
+            AuditLog.Write("解锁访问" + (failed.Count > 0 ? "部分失败：" + string.Join(" | ", failed) : "成功"));
 
+            if (failed.Count > 0)
+                return (false, firstError + "（" + string.Join("；", failed) + "）");
+            return (true, "");
+        }
         /// <summary>重新锁定：用密码派生密钥加密所有受保护文件夹，并移除当前用户的 ACL 访问。</summary>
         public async Task<(bool ok, string error)> RelockAccessAsync(Action<int, int>? progress = null)
         {

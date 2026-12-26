@@ -419,6 +419,9 @@ namespace ShutdownTimer.Pages
                 ShowActionMessage(Loc.T("解锁失败：") + unlockError);
 
             UpdateVaultUi();
+
+            if (!unlockedOk && _service.LastUnlockFailures.Count > 0)
+                _ = ShowAclRepairPromptAsync(_service.LastUnlockFailures[0]);
         }
 
         // ==================== 状态操作 ====================
@@ -696,6 +699,8 @@ namespace ShutdownTimer.Pages
                 {
                     ShowActionMessage(Loc.T("解锁失败：") + error);
                     await ShowMessageAsync(Loc.T("解锁失败"), error);
+                    if (_service.LastUnlockFailures.Count > 0)
+                        await ShowAclRepairPromptAsync(_service.LastUnlockFailures[0]);
                 }
             }
             catch (Exception ex)
@@ -994,8 +999,21 @@ namespace ShutdownTimer.Pages
                     return;
                 }
 
-                ShowActionMessage(Loc.T("已重置权限，正在重新加密…"));
-                RefreshManage(GetSelectedFolderPath());
+                // 重置成功后（若尚未解锁）重新尝试解锁访问
+                ShowActionMessage(Loc.T("已重置权限，正在重新尝试解锁…"));
+                if (_service != null && !_service.IsAccessUnlocked)
+                {
+                    var retry = await _service.UnlockAccessAsync(VaultProgressHandler);
+                    VaultProgressBar.Visibility = Visibility.Collapsed;
+                    RefreshManage(GetSelectedFolderPath());
+                    UpdateVaultUi();
+                    if (retry.ok) ShowActionMessage(Loc.T("已解锁访问。用完请点击「加密并重新锁定」。"));
+                    else ShowActionMessage(Loc.T("解锁失败：") + retry.error);
+                }
+                else
+                {
+                    RefreshManage(GetSelectedFolderPath());
+                }
             }
             catch { }
         }
