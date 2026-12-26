@@ -29,7 +29,7 @@ namespace ShutdownTimer.Updater
         public event Action<UpdateProgress>? ProgressChanged;
         public string? LastError { get; private set; }
 
-        public bool Run(string appDir, string zipPath, string exeName, string launchArgs = "")
+        public bool Run(string appDir, string zipPath, string exeName, string launchArgs = "", string version = "")
         {
             LastError = null;
             string? extractDir = null;
@@ -117,20 +117,50 @@ namespace ShutdownTimer.Updater
 
                 try
                 {
-                    Process.Start(new ProcessStartInfo
+                    Process? started = Process.Start(new ProcessStartInfo
                     {
                         FileName = newExePath,
                         Arguments = launchArgs ?? "",
                         WorkingDirectory = appDir,
                         UseShellExecute = true
                     });
+
+                    // 启动自检：新版本若在 6 秒内以非 0 退出码退出（崩溃），自动回滚旧文件并重新启动
+                    bool crashed = false;
+                    try
+                    {
+                        if (started != null && started.WaitForExit(6000) && started.ExitCode != 0)
+                            crashed = true;
+                    }
+                    catch { }
+
+                    if (crashed)
+                    {
+                        LastError = "新版本启动后立即退出（崩溃），已自动回滚到旧版本。";
+                        TryRollback(backupDir, appDir);
+                        AppendHistory(appDir, version, false, "新版本启动后立即退出，已自动回滚");
+                        try
+                        {
+                            Process.Start(new ProcessStartInfo
+                            {
+                                FileName = newExePath,
+                                WorkingDirectory = appDir,
+                                UseShellExecute = true
+                            });
+                        }
+                        catch { }
+                        return false;
+                    }
                 }
                 catch (Exception ex)
                 {
                     LastError = $"启动新版本失败: {ex.Message}";
+                    TryRollback(backupDir, appDir);
+                    AppendHistory(appDir, version, false, "启动新版本失败，已回滚：" + ex.Message);
                     return false;
                 }
 
+                AppendHistory(appDir, version, true, "更新成功");
                 TryCleanup(extractDir, zipPath);
 
                 Report(UpdateStage.Completed, "更新完成", 100);
@@ -140,8 +170,22 @@ namespace ShutdownTimer.Updater
             catch (Exception ex)
             {
                 LastError = $"更新器异常: {ex.Message}";
+                if (backupDir != null) TryRollback(backupDir, appDir);
                 return false;
             }
+        }
+
+        /// <summary>在应用目录追加一行更新历史（成功 / 失败 / 回滚）。</summary>
+        private static void AppendHistory(string appDir, string version, bool ok, string message)
+        {
+            try
+            {
+                string path = Path.Combine(appDir, "update-history.log");
+                string ver = string.IsNullOrWhiteSpace(version) ? "" : version.Trim();
+                string line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {(ok ? "成功" : "失败")} {ver} {message}{Environment.NewLine}";
+                File.AppendAllText(path, line, System.Text.Encoding.UTF8);
+            }
+            catch { }
         }
 
         private void Report(UpdateStage stage, string message, double percentage)

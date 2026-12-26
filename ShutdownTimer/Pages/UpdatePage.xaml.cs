@@ -148,6 +148,40 @@ namespace ShutdownTimer.Pages
             return false;
         }
 
+        private async void UpdateHistory_Click(object sender, RoutedEventArgs e)
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "update-history.log");
+            string text;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    string[] lines = File.ReadAllLines(path);
+                    int start = Math.Max(0, lines.Length - 100);
+                    text = string.Join("\n", lines, start, lines.Length - start);
+                }
+                else text = Loc.T("暂无更新历史记录。");
+            }
+            catch (Exception ex) { text = ex.Message; }
+
+            var box = new TextBlock
+            {
+                Text = text,
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true
+            };
+            var sv = new ScrollViewer { Content = box, MaxHeight = 360, MinWidth = 420 };
+            var dialog = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("更新历史"),
+                Content = sv,
+                CloseButtonText = Loc.T("关闭")
+            };
+            await dialog.ShowAsync();
+        }
+
         private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
         {
             StatusText.Text = "正在检查更新…";

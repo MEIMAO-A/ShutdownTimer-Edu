@@ -156,7 +156,7 @@ namespace ShutdownTimer.Updater
             try
             {
                 success = await Task.Run(() => _engine.Run(_appDir, _zipPath, _exeName,
-                    _startMinimized ? "--minimized" : ""));
+                    _startMinimized ? "--minimized" : "", _version));
                 error = _engine.LastError;
                 App.Log($"更新结果: success={success}, error={error}");
             }

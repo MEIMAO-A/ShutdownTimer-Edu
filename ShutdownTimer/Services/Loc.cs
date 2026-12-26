@@ -845,6 +845,8 @@ namespace ShutdownTimer.Services
             Add("请先开始预览再开启定时抓拍。", "請先開始預覽再開啟定時抓拍。", "Start the preview first, then turn on timed capture.", "先にプレビューを開始してから定期撮影をオンにしてください。", "먼저 미리 보기를 시작한 뒤 정기 촬영을 켜세요.");
             Add("定时抓拍已开启：每 {0} 秒保存一张。", "定時抓拍已開啟：每 {0} 秒儲存一張。", "Timed capture on: saving one image every {0} s.", "定期撮影オン：{0} 秒ごとに 1 枚保存します。", "정기 촬영 켜짐: {0}초마다 한 장씩 저장합니다.");
             Add("定时抓拍已关闭。", "定時抓拍已關閉。", "Timed capture off.", "定期撮影オフ。", "정기 촬영 꺼짐.");
+            Add("更新历史", "更新歷史", "Update history", "更新履歴", "업데이트 기록");
+            Add("暂无更新历史记录。", "暫無更新歷史記錄。", "No update history yet.", "更新履歴はまだありません。", "아직 업데이트 기록이 없습니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)
