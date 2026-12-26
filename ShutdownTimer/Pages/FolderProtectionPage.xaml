@@ -68,6 +68,9 @@
                                 Content="验证并管理"
                                 Style="{StaticResource AccentButtonStyle}"
                                 Click="Unlock_Click"/>
+                        <Button x:Name="RecoveryButton"
+                                Content="使用恢复码…"
+                                Click="UseRecoveryCode_Click"/>
                     </StackPanel>
                 </Border>
 
@@ -208,11 +211,19 @@
                                 <Button x:Name="VaultRelockButton"
                                         Content="加密并重新锁定"
                                         Click="VaultRelock_Click"/>
+                                <Button x:Name="RecoveryCodeButton"
+                                        Content="生成恢复码"
+                                        Click="GenerateRecoveryCode_Click"/>
                             </StackPanel>
                             <TextBlock x:Name="VaultCountdownText"
                                        Style="{ThemeResource CaptionTextBlockStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        Visibility="Collapsed"/>
+                            <ProgressBar x:Name="VaultProgressBar"
+                                         Maximum="1"
+                                         Value="0"
+                                         Visibility="Collapsed"
+                                         HorizontalAlignment="Stretch"/>
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <TextBlock Text="解锁后自动重新锁定（分钟）"
                                            VerticalAlignment="Center"

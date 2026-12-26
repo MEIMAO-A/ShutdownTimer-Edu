@@ -36,6 +36,12 @@ public sealed class GuardConfig
 
     /// <summary>解锁访问后自动重新锁定的分钟数（1–240，默认 10）。</summary>
     public int VaultAutoRelockMinutes { get; set; } = 10;
+
+    /// <summary>恢复码（应急解锁）用的随机盐（Base64）。</summary>
+    public string? RecoverySalt { get; set; }
+
+    /// <summary>用恢复码派生密钥包裹的保管箱密钥（Base64）。</summary>
+    public string? RecoveryBlob { get; set; }
 }
 
 /// <summary>单个文件夹的独立密码验证数据；为空时回退到全局访问密码。</summary>

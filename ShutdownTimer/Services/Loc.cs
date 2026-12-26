@@ -807,6 +807,23 @@ namespace ShutdownTimer.Services
             Add("工作日 22:00 关机", "工作日 22:00 關機", "Weekdays 22:00 shutdown", "平日 22:00 シャットダウン", "평일 22:00 종료");
             Add("周末 23:00 关机", "週末 23:00 關機", "Weekends 23:00 shutdown", "週末 23:00 シャットダウン", "주말 23:00 종료");
             Add("每天 23:00 关机", "每天 23:00 關機", "Daily 23:00 shutdown", "毎日 23:00 シャットダウン", "매일 23:00 종료");
+            // ===== 恢复码（应急解锁） =====
+            Add("使用恢复码…", "使用還原碼…", "Use recovery code…", "回復コードを使用…", "복구 코드 사용…");
+            Add("生成恢复码", "產生還原碼", "Generate recovery code", "回復コードを生成", "복구 코드 생성");
+            Add("恢复码", "還原碼", "Recovery code", "回復コード", "복구 코드");
+            Add("恢复码只显示这一次，请抄写或妥善保存。忘记访问密码时可用它重设密码并解密文件。", "還原碼只顯示這一次，請抄寫或妥善保存。忘記存取密碼時可用它重設密碼並解密檔案。", "The recovery code is shown only once — write it down or store it safely. If you forget the access password, use it to reset the password and decrypt files.", "回復コードは一度しか表示されません。書き留めるか安全に保管してください。アクセス パスワードを忘れた場合、これでパスワードを再設定してファイルを復号できます。", "복구 코드는 한 번만 표시됩니다. 적어 두거나 안전하게 보관하세요. 접근 비밀번호를 잊으면 이 코드로 비밀번호를 재설정하고 파일을 복호화할 수 있습니다.");
+            Add("复制", "複製", "Copy", "コピー", "복사");
+            Add("使用恢复码", "使用還原碼", "Use recovery code", "回復コードを使用", "복구 코드 사용");
+            Add("输入之前生成的恢复码（应急解锁）。", "輸入之前產生的還原碼（緊急解鎖）。", "Enter the recovery code you generated earlier (emergency unlock).", "以前に生成した回復コードを入力してください（緊急解除）。", "이전에 생성한 복구 코드를 입력하세요(긴급 잠금 해제).");
+            Add("恢复码验证通过。请设置新的访问密码。", "還原碼驗證通過。請設定新的存取密碼。", "Recovery code verified. Please set a new access password.", "回復コードを確認しました。新しいアクセス パスワードを設定してください。", "복구 코드가 확인되었습니다. 새 접근 비밀번호를 설정하세요.");
+            Add("设置新访问密码", "設定新存取密碼", "Set new access password", "新しいアクセス パスワードを設定", "새 접근 비밀번호 설정");
+            Add("保存并解锁", "儲存並解鎖", "Save and unlock", "保存して解除", "저장 및 잠금 해제");
+            Add("已通过恢复码重设访问密码并解锁访问。恢复码已作废，请重新生成并妥善保存。", "已透過還原碼重設存取密碼並解鎖存取。還原碼已失效，請重新產生並妥善保存。", "Access password reset with the recovery code and access unlocked. The recovery code is now void — generate a new one and store it safely.", "回復コードでアクセス パスワードを再設定し、アクセスを解除しました。回復コードは無効になりました。新しく生成して安全に保管してください。", "복구 코드로 접근 비밀번호를 재설정하고 접근 잠금을 해제했습니다. 복구 코드는 이제 무효입니다. 새로 생성하여 안전하게 보관하세요.");
+            Add("重设密码失败", "重設密碼失敗", "Failed to reset password", "パスワードの再設定に失敗しました", "비밀번호 재설정 실패");
+            Add("恢复码不正确", "還原碼不正確", "Incorrect recovery code", "回復コードが正しくありません", "복구 코드가 올바르지 않습니다");
+            Add("验证", "驗證", "Verify", "確認", "확인");
+            Add("关机提醒", "關機提醒", "Shutdown reminder", "シャットダウン通知", "종료 알림");
+            Add("将在 1 分钟后自动关机。", "將在 1 分鐘後自動關機。", "The PC will shut down automatically in 1 minute.", "1 分後に自動でシャットダウンします。", "1분 후에 자동으로 종료됩니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

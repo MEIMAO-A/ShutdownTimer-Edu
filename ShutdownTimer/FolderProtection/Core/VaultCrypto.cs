@@ -215,6 +215,39 @@ public static class VaultCrypto
         }
     }
 
+    /// <summary>用恢复码派生的密钥包裹（加密）保管箱密钥；返回 Base64(nonce + tag + cipher)。</summary>
+    public static string WrapKey(byte[] wrappingKey, byte[] vaultKey)
+    {
+        byte[] nonce = RandomNumberGenerator.GetBytes(NonceSize);
+        byte[] cipher = new byte[vaultKey.Length];
+        byte[] tag = new byte[TagSize];
+        using (var aes = new AesGcm(wrappingKey, TagSize))
+            aes.Encrypt(nonce, vaultKey, cipher, tag);
+        byte[] all = new byte[NonceSize + TagSize + cipher.Length];
+        Buffer.BlockCopy(nonce, 0, all, 0, NonceSize);
+        Buffer.BlockCopy(tag, 0, all, NonceSize, TagSize);
+        Buffer.BlockCopy(cipher, 0, all, NonceSize + TagSize, cipher.Length);
+        return Convert.ToBase64String(all);
+    }
+
+    /// <summary>用恢复码派生的密钥解包保管箱密钥；失败（恢复码错误）返回 null。</summary>
+    public static byte[]? TryUnwrapKey(byte[] wrappingKey, string blobBase64)
+    {
+        try
+        {
+            byte[] all = Convert.FromBase64String(blobBase64);
+            if (all.Length < NonceSize + TagSize + 1) return null;
+            byte[] nonce = all.AsSpan(0, NonceSize).ToArray();
+            byte[] tag = all.AsSpan(NonceSize, TagSize).ToArray();
+            byte[] cipher = all.AsSpan(NonceSize + TagSize).ToArray();
+            byte[] plain = new byte[cipher.Length];
+            using (var aes = new AesGcm(wrappingKey, TagSize))
+                aes.Decrypt(nonce, cipher, tag, plain);
+            return plain;
+        }
+        catch { return null; }
+    }
+
     public sealed class FolderResult
     {
         public int Processed;
@@ -222,12 +255,17 @@ public static class VaultCrypto
         public string? LastError;
     }
 
-    public static FolderResult EncryptFolder(string folder, byte[] key)
+    public static FolderResult EncryptFolder(string folder, byte[] key, Action<int, int>? progress = null)
     {
         var result = new FolderResult();
         if (!Directory.Exists(folder)) { result.Failed = 1; result.LastError = "文件夹不存在"; return result; }
-        foreach (string file in SafeEnumerate(folder))
+        var list = new List<string>();
+        foreach (string f in SafeEnumerate(folder)) list.Add(f);
+        int idx = 0;
+        foreach (string file in list)
         {
+            idx++;
+            try { progress?.Invoke(idx, list.Count); } catch { }
             try
             {
                 if (IsVaultFile(file)) continue;
@@ -243,12 +281,17 @@ public static class VaultCrypto
         return result;
     }
 
-    public static FolderResult DecryptFolder(string folder, byte[] key)
+    public static FolderResult DecryptFolder(string folder, byte[] key, Action<int, int>? progress = null)
     {
         var result = new FolderResult();
         if (!Directory.Exists(folder)) { result.Failed = 1; result.LastError = "文件夹不存在"; return result; }
-        foreach (string file in SafeEnumerate(folder))
+        var list = new List<string>();
+        foreach (string f in SafeEnumerate(folder)) list.Add(f);
+        int idx = 0;
+        foreach (string file in list)
         {
+            idx++;
+            try { progress?.Invoke(idx, list.Count); } catch { }
             try
             {
                 if (!IsVaultFile(file)) continue;

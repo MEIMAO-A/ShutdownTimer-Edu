@@ -404,7 +404,8 @@ namespace ShutdownTimer.Pages
             string unlockError = "";
             try
             {
-                var r = await _service.UnlockAccessAsync();
+                var r = await _service.UnlockAccessAsync(VaultProgressHandler);
+            VaultProgressBar.Visibility = Visibility.Collapsed;
                 unlockedOk = r.ok;
                 unlockError = r.error;
             }
@@ -429,7 +430,8 @@ namespace ShutdownTimer.Pages
             if (_service is null) return;
             if (_service.IsAccessUnlocked)
             {
-                var (ok, error) = await _service.RelockAccessAsync();
+                var (ok, error) = await _service.RelockAccessAsync(VaultProgressHandler);
+                VaultProgressBar.Visibility = Visibility.Collapsed;
                 if (ok)
                 {
                     ShowActionMessage(Loc.T("已加密并重新锁定。"));
@@ -529,6 +531,154 @@ namespace ShutdownTimer.Pages
             await dialog.ShowAsync();
         }
 
+        private void VaultProgressHandler(int done, int total)
+        {
+            try
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    try
+                    {
+                        VaultProgressBar.Maximum = Math.Max(1, total);
+                        VaultProgressBar.Value = done;
+                        VaultProgressBar.Visibility = total > 0 ? Visibility.Visible : Visibility.Collapsed;
+                    }
+                    catch { }
+                });
+            }
+            catch { }
+        }
+
+        private async void GenerateRecoveryCode_Click(object sender, RoutedEventArgs e)
+        {
+            if (_service is null) return;
+            if (!_service.TryGenerateRecoveryCode(out string code, out string error))
+            {
+                await ShowMessageAsync(Loc.T("操作失败"), error);
+                return;
+            }
+
+            var box = new TextBox
+            {
+                Text = code,
+                IsReadOnly = true,
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
+                FontSize = 18,
+                TextAlignment = TextAlignment.Center
+            };
+            var panel = new StackPanel { Spacing = 10, MinWidth = 340 };
+            panel.Children.Add(new TextBlock
+            {
+                Text = Loc.T("恢复码只显示这一次，请抄写或妥善保存。忘记访问密码时可用它重设密码并解密文件。"),
+                TextWrapping = TextWrapping.Wrap
+            });
+            panel.Children.Add(box);
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("恢复码"),
+                Content = panel,
+                PrimaryButtonText = Loc.T("复制"),
+                CloseButtonText = Loc.T("关闭"),
+                DefaultButton = ContentDialogButton.Primary
+            };
+            dialog.PrimaryButtonClick += (_, args) =>
+            {
+                args.Cancel = true;
+                try
+                {
+                    var dp = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    dp.SetText(code);
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(dp);
+                    dialog.PrimaryButtonText = Loc.T("已复制");
+                }
+                catch { }
+            };
+            await dialog.ShowAsync();
+        }
+
+        private async void UseRecoveryCode_Click(object sender, RoutedEventArgs e)
+        {
+            if (_service is null) return;
+
+            var box = new TextBox { PlaceholderText = "XXXX-XXXX-XXXX-XXXX" };
+            var panel = new StackPanel { Spacing = 10 };
+            panel.Children.Add(new TextBlock { Text = Loc.T("输入之前生成的恢复码（应急解锁）。"), TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(box);
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("使用恢复码"),
+                Content = panel,
+                PrimaryButtonText = Loc.T("验证"),
+                CloseButtonText = Loc.T("取消"),
+                DefaultButton = ContentDialogButton.Primary
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            if (!_service.RecoverKeyWithCode(box.Text, out string err))
+            {
+                await ShowMessageAsync(Loc.T("恢复码不正确"), err);
+                return;
+            }
+
+            var newBox = new PasswordBox { PlaceholderText = Loc.T("新访问密码（4–128 个字符）"), MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left };
+            var confirmBox = new PasswordBox { PlaceholderText = Loc.T("再次输入新访问密码"), MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left };
+            var errText = new TextBlock { Foreground = ThemeBrush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+            var p2 = new StackPanel { Spacing = 10 };
+            p2.Children.Add(new TextBlock { Text = Loc.T("恢复码验证通过。请设置新的访问密码。"), TextWrapping = TextWrapping.Wrap });
+            p2.Children.Add(newBox);
+            p2.Children.Add(confirmBox);
+            p2.Children.Add(errText);
+
+            var dialog2 = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("设置新访问密码"),
+                Content = p2,
+                PrimaryButtonText = Loc.T("保存并解锁"),
+                CloseButtonText = Loc.T("取消"),
+                DefaultButton = ContentDialogButton.Primary
+            };
+            bool valid = false;
+            dialog2.PrimaryButtonClick += (_, args) =>
+            {
+                string? perr = PasswordHasher.Validate(newBox.Password, "新访问密码");
+                if (perr is null && !string.Equals(newBox.Password, confirmBox.Password, StringComparison.Ordinal))
+                    perr = Loc.T("两次输入的新密码不一致。");
+                if (perr is not null)
+                {
+                    errText.Text = perr;
+                    errText.Visibility = Visibility.Visible;
+                    args.Cancel = true;
+                    return;
+                }
+                valid = true;
+            };
+            if (await dialog2.ShowAsync() != ContentDialogResult.Primary || !valid) return;
+
+            string newPassword = newBox.Password;
+            newBox.Password = string.Empty;
+            confirmBox.Password = string.Empty;
+
+            var r = await _service.ResetPasswordWithRecoveredKeyAsync(newPassword);
+            if (!r.ok)
+            {
+                await ShowMessageAsync(Loc.T("重设密码失败"), r.error);
+                return;
+            }
+
+            _unlocked = true;
+            UnlockErrorText.Visibility = Visibility.Collapsed;
+            RefreshAll();
+            var u = await _service.UnlockAccessAsync(VaultProgressHandler);
+            VaultProgressBar.Visibility = Visibility.Collapsed;
+            if (u.ok) ShowActionMessage(Loc.T("已通过恢复码重设访问密码并解锁访问。恢复码已作废，请重新生成并妥善保存。"));
+            else ShowActionMessage(Loc.T("解锁失败：") + u.error);
+            UpdateVaultUi();
+        }
         private async void VaultUnlock_Click(object sender, RoutedEventArgs e)
         {
             if (_service is null || _busy) return;
@@ -536,7 +686,8 @@ namespace ShutdownTimer.Pages
             ShowActionMessage(Loc.T("正在用密码派生密钥解密并解锁访问…"));
             try
             {
-                var (ok, error) = await _service.UnlockAccessAsync();
+                var (ok, error) = await _service.UnlockAccessAsync(VaultProgressHandler);
+                VaultProgressBar.Visibility = Visibility.Collapsed;
                 if (ok)
                 {
                     ShowActionMessage(Loc.T("已解锁访问。用完请点击「加密并重新锁定」。"));
@@ -565,7 +716,8 @@ namespace ShutdownTimer.Pages
             ShowActionMessage(Loc.T("正在加密并重新锁定…"));
             try
             {
-                var (ok, error) = await _service.RelockAccessAsync();
+                var (ok, error) = await _service.RelockAccessAsync(VaultProgressHandler);
+                VaultProgressBar.Visibility = Visibility.Collapsed;
                 if (ok)
                 {
                     ShowActionMessage(Loc.T("已加密并重新锁定。"));

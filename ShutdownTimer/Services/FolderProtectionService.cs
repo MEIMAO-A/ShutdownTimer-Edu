@@ -231,7 +231,7 @@ namespace ShutdownTimer.Services
         }
 
         /// <summary>用已缓存的密码派生密钥解密所有受保护文件夹并恢复 ACL（解锁访问）。</summary>
-        public async Task<(bool ok, string error)> UnlockAccessAsync()
+        public async Task<(bool ok, string error)> UnlockAccessAsync(Action<int, int>? progress = null)
         {
             byte[]? key = _vaultKey;
             if (key == null) return (false, "尚未验证访问密码，请重新进入文件夹保护页面。");
@@ -252,7 +252,7 @@ namespace ShutdownTimer.Services
                             return (false, e);
                         }
                         if (!Directory.Exists(folder)) continue;
-                        var d = VaultCrypto.DecryptFolder(folder, key);
+                        var d = VaultCrypto.DecryptFolder(folder, key, progress);
                         if (d.Failed > 0) return (false, d.LastError ?? "解密失败");
                     }
                     catch (Exception ex) { return (false, ex.Message); }
@@ -272,7 +272,7 @@ namespace ShutdownTimer.Services
         }
 
         /// <summary>重新锁定：用密码派生密钥加密所有受保护文件夹，并移除当前用户的 ACL 访问。</summary>
-        public async Task<(bool ok, string error)> RelockAccessAsync()
+        public async Task<(bool ok, string error)> RelockAccessAsync(Action<int, int>? progress = null)
         {
             if (!_accessUnlocked) return (true, "");
             byte[]? key = _vaultKey;
@@ -288,7 +288,7 @@ namespace ShutdownTimer.Services
                     try
                     {
                         if (!Directory.Exists(folder)) continue;
-                        var r = VaultCrypto.EncryptFolder(folder, key);
+                        var r = VaultCrypto.EncryptFolder(folder, key, progress);
                         if (r.Failed > 0) { allOk = false; firstError = r.LastError ?? "加密失败"; }
                         if (!FolderProtectionEnhancer.LockAccess(folder, out string e)) { allOk = false; firstError = e; }
                     }
@@ -340,6 +340,78 @@ namespace ShutdownTimer.Services
                 return true;
             }
             catch (Exception ex) { error = ex.Message; return false; }
+        }
+
+        // ==================== 恢复码（应急解锁） ====================
+
+        private const string RecoveryCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+        /// <summary>生成一次性恢复码（XXXX-XXXX-XXXX-XXXX），并把保管箱密钥用恢复码包裹后存配置。</summary>
+        public bool TryGenerateRecoveryCode(out string code, out string error)
+        {
+            code = "";
+            error = "";
+            byte[]? key = _vaultKey;
+            if (key == null || key.Length != VaultCrypto.KeySize) { error = "尚未验证访问密码，请先进入文件夹保护页面。"; return false; }
+            try
+            {
+                byte[] rnd = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < rnd.Length; i++)
+                {
+                    if (i > 0 && i % 4 == 0) sb.Append('-');
+                    sb.Append(RecoveryCodeAlphabet[rnd[i] % RecoveryCodeAlphabet.Length]);
+                }
+                code = sb.ToString();
+                byte[] salt = VaultCrypto.NewSalt();
+                byte[] rk = VaultCrypto.DeriveKey(NormalizeRecoveryCode(code), salt);
+                string blob = VaultCrypto.WrapKey(rk, key);
+                Store.Config.RecoverySalt = Convert.ToBase64String(salt);
+                Store.Config.RecoveryBlob = blob;
+                Store.Save();
+                AuditLog.Write("已生成恢复码");
+                return true;
+            }
+            catch (Exception ex) { error = ex.Message; return false; }
+        }
+
+        private static string NormalizeRecoveryCode(string? code)
+            => new string((code ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+
+        /// <summary>用恢复码解出保管箱密钥并缓存到内存（之后可用新密码重设）。</summary>
+        public bool RecoverKeyWithCode(string code, out string error)
+        {
+            error = "";
+            try
+            {
+                string? blob = Store.Config.RecoveryBlob;
+                string? saltB64 = Store.Config.RecoverySalt;
+                if (string.IsNullOrEmpty(blob) || string.IsNullOrEmpty(saltB64)) { error = "尚未生成恢复码。"; return false; }
+                byte[] salt = Convert.FromBase64String(saltB64);
+                byte[] rk = VaultCrypto.DeriveKey(NormalizeRecoveryCode(code), salt);
+                byte[]? key = VaultCrypto.TryUnwrapKey(rk, blob);
+                if (key == null || key.Length != VaultCrypto.KeySize) { error = "恢复码不正确。"; AuditLog.Write("恢复码验证失败"); return false; }
+                _vaultKey = key;
+                AuditLog.Write("恢复码验证成功");
+                return true;
+            }
+            catch (Exception ex) { error = ex.Message; return false; }
+        }
+
+        /// <summary>用恢复码重设访问密码：新密码派生新密钥并把所有受保护文件重新加密。</summary>
+        public async Task<(bool ok, string error)> ResetPasswordWithRecoveredKeyAsync(string newPassword)
+        {
+            try
+            {
+                Store.SetPassword(newPassword);
+                Store.Save();
+                // 恢复码使用后作废
+                Store.Config.RecoveryBlob = null;
+                Store.Config.RecoverySalt = null;
+                try { Store.Save(); } catch { }
+                return await ReKeyVaultAsync(newPassword);
+            }
+            catch (Exception ex) { return (false, ex.Message); }
         }
 
         /// <summary>修改访问密码后：用新密码重新派生密钥并重加密（已加密时）。</summary>

@@ -69,6 +69,24 @@ namespace ShutdownTimer.Services
                         ShutdownHelper.Hibernate();
                     return;
                 }
+
+                // 关机前提醒：距离下一次关机 1 分钟内时发一条 Windows 通知（每次只提醒一次）
+                if (c.Enabled && c.ShutdownTimes != null)
+                {
+                    foreach (string entry in c.ShutdownTimes)
+                    {
+                        if (!ShutdownTimeUtil.IsEnabled(entry)) continue;
+                        DateTime? next = ShutdownTimeUtil.NextOccurrence(entry, now);
+                        if (next == null) continue;
+                        TimeSpan delta = next.Value - now;
+                        if (delta > TimeSpan.Zero && delta <= TimeSpan.FromSeconds(70))
+                        {
+                            if (TryFire($"remind:{next.Value:yyyyMMddHHmm}"))
+                                NotificationService.Show(Loc.T("关机提醒"), Loc.T("将在 1 分钟后自动关机。"));
+                            break;
+                        }
+                    }
+                }
             }
             catch { }
         }
