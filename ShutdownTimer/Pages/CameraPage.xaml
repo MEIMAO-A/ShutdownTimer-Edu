@@ -72,6 +72,32 @@
             </Border>
 
             <Border Style="{StaticResource SettingsCardBorderStyle}" Margin="0,4,0,0">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="定时抓拍"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <TextBlock Text="间隔（秒）" VerticalAlignment="Center"/>
+                        <NumberBox x:Name="IntervalBox"
+                                   Value="30"
+                                   Minimum="5"
+                                   Maximum="3600"
+                                   SmallChange="5"
+                                   Width="130"
+                                   ValueChanged="IntervalBox_ValueChanged"/>
+                        <ToggleSwitch x:Name="TimedCaptureSwitch"
+                                      OffContent="定时抓拍：关"
+                                      OnContent="定时抓拍：开"
+                                      Toggled="TimedCaptureSwitch_Toggled"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TimedCaptureStatusText"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingsCardBorderStyle}" Margin="0,4,0,0">
                 <Grid MinHeight="380">
                     <Image x:Name="PreviewImage"
                            HorizontalAlignment="Stretch"

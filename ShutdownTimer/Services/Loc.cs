@@ -837,6 +837,14 @@ namespace ShutdownTimer.Services
             Add("关闭保护失败：", "關閉保護失敗：", "Failed to disable protection: ", "保護の無効化に失敗しました: ", "보호 해제 실패: ");
             Add("关闭保护失败", "關閉保護失敗", "Failed to disable protection", "保護の無効化に失敗しました", "보호 해제 실패");
             Add("⚠ 实验性功能：文件夹保护（EFS + ACL + 密码派生加密）目前为实验性功能，需要访问密码才能使用。如遇问题可点击「关闭保护并解密全部」恢复原状。", "⚠ 實驗性功能：資料夾保護（EFS + ACL + 密碼衍生加密）目前為實驗性功能，需要存取密碼才能使用。如遇問題可點擊「關閉保護並解密全部」還原原狀。", "⚠ Experimental: folder protection (EFS + ACL + password-derived encryption) is experimental and requires the access password. If problems occur, click \"Disable protection & decrypt all\" to restore.", "⚠ 実験的機能：フォルダー保護（EFS + ACL + パスワード由来の暗号化）は実験的機能であり、アクセス パスワードが必要です。問題が起きた場合は「保護を無効化してすべて復号」で元に戻せます。", "⚠ 실험적 기능: 폴더 보호(EFS + ACL + 비밀번호 파생 암호화)는 실험적 기능이며 접근 비밀번호가 필요합니다. 문제가 생기면 \"보호 해제 및 모두 복호화\"로 되돌릴 수 있습니다.");
+            Add("定时抓拍", "定時抓拍", "Timed capture", "定期撮影", "정기 촬영");
+            Add("间隔（秒）", "間隔（秒）", "Interval (seconds)", "間隔（秒）", "간격(초)");
+            Add("定时抓拍：关", "定時抓拍：關", "Timed capture: off", "定期撮影：オフ", "정기 촬영: 끄기");
+            Add("定时抓拍：开", "定時抓拍：開", "Timed capture: on", "定期撮影：オン", "정기 촬영: 켜기");
+            Add("已保存：", "已儲存：", "Saved: ", "保存しました: ", "저장됨: ");
+            Add("请先开始预览再开启定时抓拍。", "請先開始預覽再開啟定時抓拍。", "Start the preview first, then turn on timed capture.", "先にプレビューを開始してから定期撮影をオンにしてください。", "먼저 미리 보기를 시작한 뒤 정기 촬영을 켜세요.");
+            Add("定时抓拍已开启：每 {0} 秒保存一张。", "定時抓拍已開啟：每 {0} 秒儲存一張。", "Timed capture on: saving one image every {0} s.", "定期撮影オン：{0} 秒ごとに 1 枚保存します。", "정기 촬영 켜짐: {0}초마다 한 장씩 저장합니다.");
+            Add("定时抓拍已关闭。", "定時抓拍已關閉。", "Timed capture off.", "定期撮影オフ。", "정기 촬영 꺼짐.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

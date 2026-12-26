@@ -34,3 +34,26 @@ dotnet publish ShutdownTimer\ShutdownTimer.csproj -c Release -p:Platform=x64 -r 
 
 - 程序内更新、关于页与资讯已指向 `MEIMAO-A` 下的 ShutdownTimer 仓库。
 - 独立 FolderGuard 不再作为功能版本维护，仅保留检测/更新提示/下载并打开任一已安装 ShutdownTimer 的跳转版（见 `MEIMAO-A/FolderGuard`）。
+
+## 安装（install.ps1）
+
+把 `install.ps1` / `uninstall.ps1` 放在解压后的发布目录里，右键 `install.ps1` →「使用 PowerShell 运行」：
+
+- 复制到 `%LOCALAPPDATA%\Programs\ShutdownTimer`（当前用户，无需管理员）
+- 创建桌面 / 开始菜单快捷方式
+- 写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ShutdownTimer`，可在「应用和功能」里卸载
+- `uninstall.ps1` 会停止程序并删除快捷方式、卸载项和安装目录
+
+## 逻辑测试（Tests/LogicTests）
+
+无需安装测试框架的纯逻辑测试（`ShutdownTimeUtil` 的解析/格式化/单次 `@` 标记/星期匹配，`VaultCrypto` 的加解密往返、进度回调、错误密钥、恢复码密钥包裹）：
+
+```powershell
+dotnet run --project Tests\LogicTests\LogicTests.csproj -c Release
+```
+
+CI `.github/workflows/build.yml` 在 `windows-latest` 上编译 x64 Release 并运行该测试。
+
+## 摄像头定时抓拍
+
+摄像头页 → 开始预览后，可设置「间隔（秒）」（5–3600，默认 30）并打开「定时抓拍」开关，按间隔把当前帧保存为 PNG（`图片\ShutdownTimer\Camera_时间.png`）。停止预览会自动关闭定时抓拍。

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\ShutdownTimer\Services\ShutdownTimeUtil.cs" Link="Source\ShutdownTimeUtil.cs" />
+    <Compile Include="..\..\ShutdownTimer\Services\Loc.cs" Link="Source\Loc.cs" />
+    <Compile Include="..\..\ShutdownTimer\FolderProtection\Core\VaultCrypto.cs" Link="Source\VaultCrypto.cs" />
+  </ItemGroup>
+
+</Project>

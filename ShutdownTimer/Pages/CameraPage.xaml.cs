@@ -26,6 +26,7 @@ namespace ShutdownTimer.Pages
         private SoftwareBitmap? _lastFrame;
         private CancellationTokenSource? _previewCts;
         private bool _loading;
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _captureTimer;
 
         public CameraPage()
         {
@@ -180,15 +181,24 @@ namespace ShutdownTimer.Pages
             }
         }
 
-        private async void Snapshot_Click(object sender, RoutedEventArgs e)
+        private async void Snapshot_Click(object sender, RoutedEventArgs e) => await SaveFrameAsync(true);
+
+        private async Task SaveFrameAsync(bool notify)
         {
-            var frame = _lastFrame;
-            if (frame == null) { CameraStatusText.Text = Loc.T("请先开始预览再保存快照。"); return; }
+            if (_lastFrame == null)
+            {
+                if (notify) CameraStatusText.Text = Loc.T("请先开始预览再保存快照。");
+                return;
+            }
+            SoftwareBitmap? frame = null;
+            try { frame = SoftwareBitmap.Copy(_lastFrame); } catch { }
+            if (frame == null) return;
             try
             {
                 string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ShutdownTimer");
                 Directory.CreateDirectory(dir);
-                string path = Path.Combine(dir, "Camera_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+                string stamp = DateTime.Now.ToString(notify ? "yyyyMMdd_HHmmss" : "yyyyMMdd_HHmmss_fff");
+                string path = Path.Combine(dir, "Camera_" + stamp + ".png");
                 using (var ms = new Windows.Storage.Streams.InMemoryRandomAccessStream())
                 {
                     var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, ms);
@@ -204,13 +214,57 @@ namespace ShutdownTimer.Pages
                     File.WriteAllBytes(path, bytes);
                 }
                 CameraStatusText.Text = Loc.T("快照已保存：") + path;
-                NotificationService.Show(Loc.T("快照已保存"), path);
+                if (notify) NotificationService.Show(Loc.T("快照已保存"), path);
+                else TimedCaptureStatusText.Text = Loc.T("已保存：") + path;
             }
             catch (Exception ex) { CameraStatusText.Text = Loc.T("保存快照失败：") + ex.Message; }
+            finally { frame.Dispose(); }
+        }
+
+        // ==================== 定时抓拍 ====================
+
+        private void TimedCaptureSwitch_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (TimedCaptureSwitch.IsOn) StartTimedCapture();
+            else StopTimedCapture();
+        }
+
+        private void IntervalBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (TimedCaptureSwitch.IsOn) StartTimedCapture();
+        }
+
+        private void StartTimedCapture()
+        {
+            if (_lastFrame == null)
+            {
+                TimedCaptureSwitch.IsOn = false;
+                TimedCaptureStatusText.Text = Loc.T("请先开始预览再开启定时抓拍。");
+                return;
+            }
+            double v = IntervalBox.Value;
+            int sec = double.IsNaN(v) ? 30 : (int)Math.Round(v);
+            sec = Math.Clamp(sec, 5, 3600);
+            try { _captureTimer?.Stop(); } catch { }
+            _captureTimer = DispatcherQueue.CreateTimer();
+            _captureTimer.Interval = TimeSpan.FromSeconds(sec);
+            _captureTimer.IsRepeating = true;
+            _captureTimer.Tick += async (_, _) => await SaveFrameAsync(false);
+            _captureTimer.Start();
+            TimedCaptureStatusText.Text = string.Format(Loc.T("定时抓拍已开启：每 {0} 秒保存一张。"), sec);
+        }
+
+        private void StopTimedCapture()
+        {
+            try { _captureTimer?.Stop(); } catch { }
+            _captureTimer = null;
+            if (TimedCaptureStatusText != null) TimedCaptureStatusText.Text = Loc.T("定时抓拍已关闭。");
         }
 
         private void StopPreview()
         {
+            StopTimedCapture();
+            try { if (TimedCaptureSwitch != null && TimedCaptureSwitch.IsOn) TimedCaptureSwitch.IsOn = false; } catch { }
             try { _previewCts?.Cancel(); } catch { }
             try { _previewCts?.Dispose(); } catch { }
             _previewCts = null;
