@@ -60,6 +60,16 @@
                     Style="{StaticResource AccentButtonStyle}"
                     Click="AddTimeButton_Click"/>
 
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                <TextBlock Text="快捷模板："
+                           VerticalAlignment="Center"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button Content="工作日 22:00 关机" Click="Template_Weekday_Click"/>
+                <Button Content="周末 23:00 关机" Click="Template_Weekend_Click"/>
+                <Button Content="每天 23:00 关机" Click="Template_Daily_Click"/>
+            </StackPanel>
+
             <TextBlock Text="常规"
                        Style="{ThemeResource BodyStrongTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"

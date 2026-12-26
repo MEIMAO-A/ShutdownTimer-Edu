@@ -31,6 +31,23 @@ namespace ShutdownTimer
             this.InitializeComponent();
             MainWindowInstance = this;
 
+            // 全局快捷键 Ctrl+Alt+L：立即重新锁定文件夹（加密并重新锁定）
+            try
+            {
+                IntPtr hotkeyHwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+                GlobalHotkeyRelock.Register(hotkeyHwnd, () => DispatcherQueue.TryEnqueue(async () =>
+                {
+                    try
+                    {
+                        var svc = FolderProtectionService.Current;
+                        if (svc != null && svc.IsAccessUnlocked) await svc.RelockAccessAsync();
+                        else svc?.RelockAll();
+                    }
+                    catch { }
+                }));
+            }
+            catch { }
+
             // 静默更新完成后由更新程序带 --minimized 启动本进程 → 最小化启动
             foreach (string a in Environment.GetCommandLineArgs())
             {

@@ -76,7 +76,7 @@ namespace ShutdownTimer.Pages
 
         private FrameworkElement BuildTimeCard(string entry, int index)
         {
-            ShutdownTimeUtil.TryParse(entry, out bool enabled, out HashSet<int> days, out int hour, out int minute);
+            ShutdownTimeUtil.TryParse(entry, out bool enabled, out bool once, out HashSet<int> days, out int hour, out int minute);
 
             var card = new Border
             {
@@ -106,7 +106,7 @@ namespace ShutdownTimer.Pages
             });
             left.Children.Add(new TextBlock
             {
-                Text = ShutdownTimeUtil.DescribeDays(days),
+                Text = ShutdownTimeUtil.DescribeDays(days) + (once ? " · " + Loc.T("单次") : ""),
                 Style = Application.Current.Resources["CaptionTextBlockStyle"] as Style,
                 Foreground = ThemeBrush("TextFillColorSecondaryBrush")
             });
@@ -229,7 +229,7 @@ namespace ShutdownTimer.Pages
 
             bool isNew = index == null;
             string entry = isNew ? NextDefaultEntry() : _times[index!.Value];
-            ShutdownTimeUtil.TryParse(entry, out bool _, out HashSet<int> days, out int hour, out int minute);
+            ShutdownTimeUtil.TryParse(entry, out bool _, out bool once, out HashSet<int> days, out int hour, out int minute);
 
             var picker = new TimePicker
             {
@@ -263,6 +263,33 @@ namespace ShutdownTimer.Pages
                 daysPanel.Children.Add(tb);
             }
 
+            var quickDays = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            var weekdayButton = new Button { Content = Loc.T("工作日") };
+            weekdayButton.Click += (_, _) =>
+            {
+                foreach (int d in ShutdownTimeUtil.WeekOrder)
+                    toggles[d].IsChecked = d >= 1 && d <= 5;
+            };
+            var weekendButton = new Button { Content = Loc.T("周末") };
+            weekendButton.Click += (_, _) =>
+            {
+                foreach (int d in ShutdownTimeUtil.WeekOrder)
+                    toggles[d].IsChecked = d == 0 || d == 6;
+            };
+            quickDays.Children.Add(weekdayButton);
+            quickDays.Children.Add(weekendButton);
+
+            var onceCheck = new CheckBox
+            {
+                Content = Loc.T("仅执行一次（触发后自动停用）"),
+                IsChecked = once
+            };
+
             var hint = new TextBlock
             {
                 Text = Loc.T("选择重复的星期（不选 = 每天）"),
@@ -274,7 +301,9 @@ namespace ShutdownTimer.Pages
             var panel = new StackPanel { Spacing = 12, MinWidth = 320 };
             panel.Children.Add(picker);
             panel.Children.Add(hint);
+            panel.Children.Add(quickDays);
             panel.Children.Add(daysPanel);
+            panel.Children.Add(onceCheck);
 
             var dialog = new ContentDialog
             {
@@ -306,7 +335,7 @@ namespace ShutdownTimer.Pages
             }
 
             TimeSpan t = picker.Time;
-            string formatted = ShutdownTimeUtil.Format(true, selectedDays, t.Hours, t.Minutes);
+            string formatted = ShutdownTimeUtil.Format(true, selectedDays, t.Hours, t.Minutes, onceCheck.IsChecked == true);
 
             if (isNew) _times.Add(formatted);
             else _times[index!.Value] = formatted;
@@ -362,6 +391,28 @@ namespace ShutdownTimer.Pages
             config.Enabled = EnableSwitch.IsOn;
             config.ShutdownTimes = new List<string>(_times);
             config.Save();
+        }
+
+        // ==================== 快捷模板 ====================
+
+        private void Template_Weekday_Click(object sender, RoutedEventArgs e)
+            => AddTemplateEntry(new[] { 1, 2, 3, 4, 5 }, 22, 0);
+
+        private void Template_Weekend_Click(object sender, RoutedEventArgs e)
+            => AddTemplateEntry(new[] { 0, 6 }, 23, 0);
+
+        private void Template_Daily_Click(object sender, RoutedEventArgs e)
+            => AddTemplateEntry(new[] { 0, 1, 2, 3, 4, 5, 6 }, 23, 0);
+
+        private void AddTemplateEntry(int[] days, int hour, int minute)
+        {
+            if (_isLoading) return;
+            if (AppConfig.Load().LockShutdown) return;
+            string entry = ShutdownTimeUtil.Format(true, days, hour, minute);
+            if (_times.Contains(entry)) return;
+            _times.Add(entry);
+            RenderTimeEntries();
+            SaveConfig();
         }
 
         private void EnableSwitch_Toggled(object sender, RoutedEventArgs e)

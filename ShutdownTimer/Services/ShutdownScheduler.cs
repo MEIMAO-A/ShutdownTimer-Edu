@@ -26,12 +26,25 @@ namespace ShutdownTimer.Services
                 // 关机（支持多个时间段 + 按星期几）
                 if (c.Enabled && c.ShutdownTimes != null)
                 {
-                    foreach (var entry in c.ShutdownTimes)
+                    for (int i = 0; i < c.ShutdownTimes.Count; i++)
                     {
+                        string entry = c.ShutdownTimes[i];
                         if (ShutdownTimeUtil.Matches(entry, now))
                         {
                             if (TryFire($"shutdown:{now:yyyyMMdd}:{now.DayOfWeek}:{hhmm}"))
+                            {
+                                // 单次（@ 前缀）条目：触发后自动停用，避免每天都执行
+                                if (ShutdownTimeUtil.IsOnce(entry))
+                                {
+                                    try
+                                    {
+                                        c.ShutdownTimes[i] = ShutdownTimeUtil.SetEnabled(ShutdownTimeUtil.ClearOnce(entry), false);
+                                        c.Save();
+                                    }
+                                    catch { }
+                                }
                                 ShutdownHelper.ShutdownNow();
+                            }
                             return;
                         }
                     }

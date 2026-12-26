@@ -798,6 +798,15 @@ namespace ShutdownTimer.Services
             Add("保存快照", "儲存快照", "Save snapshot", "スナップショットを保存", "스냅샷 저장");
             Add("重新锁定文件夹", "重新鎖定資料夾", "Re-lock folders", "フォルダーを再ロック", "폴더 다시 잠금");
             Add("立即关机", "立即關機", "Shut down now", "今すぐシャットダウン", "지금 종료");
+            // ===== 定时增强：单次 / 快捷模板 =====
+            Add("单次", "單次", "Once", "1 回のみ", "1회");
+            Add("工作日", "工作日", "Weekdays", "平日", "평일");
+            Add("周末", "週末", "Weekends", "週末", "주말");
+            Add("仅执行一次（触发后自动停用）", "僅執行一次（觸發後自動停用）", "Run once (auto-disable after it triggers)", "1 回のみ実行（実行後に自動で無効化）", "한 번만 실행(실행 후 자동 사용 안 함)");
+            Add("快捷模板：", "快捷範本：", "Quick templates: ", "クイック テンプレート：", "빠른 템플릿: ");
+            Add("工作日 22:00 关机", "工作日 22:00 關機", "Weekdays 22:00 shutdown", "平日 22:00 シャットダウン", "평일 22:00 종료");
+            Add("周末 23:00 关机", "週末 23:00 關機", "Weekends 23:00 shutdown", "週末 23:00 シャットダウン", "주말 23:00 종료");
+            Add("每天 23:00 关机", "每天 23:00 關機", "Daily 23:00 shutdown", "毎日 23:00 シャットダウン", "매일 23:00 종료");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

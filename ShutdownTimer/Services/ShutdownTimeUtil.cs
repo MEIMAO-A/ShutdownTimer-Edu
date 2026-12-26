@@ -22,23 +22,32 @@ namespace ShutdownTimer.Services
 
         public static string SetEnabled(string entry, bool enabled)
         {
-            string body = entry.TrimStart().TrimStart('!');
+            string body = entry.TrimStart();
+            if (body.StartsWith("!")) body = body.Substring(1);
             return enabled ? body : "!" + body;
         }
 
-        public static bool TryParse(string? entry, out bool enabled, out HashSet<int> days, out int hour, out int minute)
+        /// <summary>去掉「单次」标记 @（保留启停/星期/时间）。</summary>
+        public static string ClearOnce(string entry)
+            => entry.Replace("@", "");
+
+        public static bool IsOnce(string entry)
+            => TryParse(entry, out _, out bool once, out _, out _, out _) && once;
+
+        public static bool TryParse(string? entry, out bool enabled, out bool once, out HashSet<int> days, out int hour, out int minute)
         {
             enabled = true;
+            once = false;
             days = new HashSet<int> { 0, 1, 2, 3, 4, 5, 6 };
             hour = 0;
             minute = 0;
 
             if (string.IsNullOrWhiteSpace(entry)) return false;
             string s = entry.Trim();
-            if (s.StartsWith("!"))
+            while (s.Length > 0 && (s[0] == '!' || s[0] == '@'))
             {
-                enabled = false;
-                s = s.Substring(1).Trim();
+                if (s[0] == '!') enabled = false; else once = true;
+                s = s.Substring(1).TrimStart();
             }
 
             string[] parts = s.Split(':');
@@ -65,7 +74,7 @@ namespace ShutdownTimer.Services
         }
 
         /// <summary>把 启用状态 / 星期集合 / 时间 格式化成存储字符串。</summary>
-        public static string Format(bool enabled, IEnumerable<int>? days, int hour, int minute)
+        public static string Format(bool enabled, IEnumerable<int>? days, int hour, int minute, bool once = false)
         {
             var set = days == null ? new HashSet<int>() : new HashSet<int>(days.Where(d => d >= 0 && d <= 6));
             string body;
@@ -82,13 +91,14 @@ namespace ShutdownTimer.Services
                 string ds = string.Join(",", WeekOrder.Where(set.Contains));
                 body = $"{ds}:{hour:D2}:{minute:D2}";
             }
-            return enabled ? body : "!" + body;
+            string result = once ? "@" + body : body;
+            return enabled ? result : "!" + result;
         }
 
         /// <summary>该条目是否在指定的时间点触发（考虑启用状态 / 星期 / 时:分）。</summary>
         public static bool Matches(string entry, DateTime now)
         {
-            if (!TryParse(entry, out bool enabled, out HashSet<int> days, out int hour, out int minute))
+            if (!TryParse(entry, out bool enabled, out _, out HashSet<int> days, out int hour, out int minute))
                 return false;
             if (!enabled) return false;
             if (!days.Contains((int)now.DayOfWeek)) return false;
@@ -98,7 +108,7 @@ namespace ShutdownTimer.Services
         /// <summary>计算下一次触发时间（不启用则返回 null）。</summary>
         public static DateTime? NextOccurrence(string entry, DateTime now)
         {
-            if (!TryParse(entry, out bool enabled, out HashSet<int> days, out int hour, out int minute) || !enabled)
+            if (!TryParse(entry, out bool enabled, out _, out HashSet<int> days, out int hour, out int minute) || !enabled)
                 return null;
 
             for (int offset = 0; offset < 8; offset++)
