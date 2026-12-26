@@ -322,7 +322,7 @@ namespace ShutdownTimer.Services
             Add("应用名称", "應用名稱", "App Name", "アプリ名", "앱 이름");
             Add("版本", "版本", "Version", "バージョン", "버전");
             Add("版权信息", "版權資訊", "Copyright", "著作権", "저작권");
-            Add("© 2026 MEIMAOA 版权所有", "© 2026 MEIMAOA 版權所有", "© 2026 MEIMAOA All rights reserved", "© 2026 MEIMAOA All rights reserved", "© 2026 MEIMAOA All rights reserved");
+            Add("© 2026 MEIMAO-A 版权所有", "© 2026 MEIMAO-A 版權所有", "© 2026 MEIMAO-A All rights reserved", "© 2026 MEIMAO-A All rights reserved", "© 2026 MEIMAO-A All rights reserved");
             Add("开源许可", "開源授權", "Open Source License", "オープンソースライセンス", "오픈 소스 라이선스");
             Add("本软件依据 Apache 2.0 许可证授权", "本軟體依據 Apache 2.0 授權條款授權", "Licensed under Apache 2.0", "Apache 2.0 ライセンス", "Apache 2.0 라이선스");
             Add("用户条款", "使用者條款", "Terms", "利用規約", "약관");
@@ -642,14 +642,14 @@ namespace ShutdownTimer.Services
             Add("{0}不能包含控制字符", "{0}不能包含控制字元", "{0} cannot contain control characters", "{0} に制御文字は使用できません", "{0}에는 제어 문자를 포함할 수 없습니다");
             Add("密码", "密碼", "Password", "パスワード", "비밀번호");
             Add("无法写入配置文件。\r\n请通过已安装程序或快捷方式启动 {0}（当前进程可能以低权限运行）。", "無法寫入設定檔。\r\n請透過已安裝程式或捷徑啟動 {0}（目前處理程序可能以低權限執行）。", "Cannot write the configuration file.\r\nPlease start {0} via the installed program or shortcut (the current process may be running with low privileges).", "設定ファイルに書き込めません。\r\nインストール済みのプログラムまたはショートカットから {0} を起動してください（現在のプロセスは低い権限で実行されている可能性があります）。", "설정 파일을 쓸 수 없습니다.\r\n설치된 프로그램이나 바로 가기에서 {0}을(를) 시작하세요(현재 프로세스가 낮은 권한으로 실행 중일 수 있습니다).");
-            Add("屏幕已被 MEIMAOA FolderGuard 遮挡", "螢幕已被 MEIMAOA FolderGuard 遮擋", "This screen is covered by MEIMAOA FolderGuard", "この画面は MEIMAOA FolderGuard により遮られています", "이 화면은 MEIMAOA FolderGuard로 가려져 있습니다");
+            Add("屏幕已被 MEIMAO-A FolderGuard 遮挡", "螢幕已被 MEIMAO-A FolderGuard 遮擋", "This screen is covered by MEIMAO-A FolderGuard", "この画面は MEIMAO-A FolderGuard により遮られています", "이 화면은 MEIMAO-A FolderGuard로 가려져 있습니다");
             Add("请在显示密码窗口的屏幕输入访问密码", "請在顯示密碼視窗的螢幕輸入存取密碼", "Enter the access password on the screen that shows the password window", "パスワード ウィンドウが表示されている画面でアクセスパスワードを入力してください", "비밀번호 창이 표시된 화면에서 접근 비밀번호를 입력하세요");
             Add("文件夹访问保护 · 访问受保护文件夹需要验证密码", "資料夾存取保護 · 存取受保護資料夾需要驗證密碼", "Folder access protection · The password is required to open protected folders", "フォルダー アクセス保護 · 保護フォルダーを開くにはパスワードが必要です", "폴더 액세스 보호 · 보호된 폴더를 열려면 비밀번호가 필요합니다");
             Add("输入访问密码", "輸入存取密碼", "Enter access password", "アクセスパスワードを入力", "접근 비밀번호 입력");
             Add("取消（返回上一级）", "取消（返回上一層）", "Cancel (go up one level)", "キャンセル（1 つ上の階層へ）", "취소(상위 단계로)");
             Add("解锁", "解鎖", "Unlock", "ロック解除", "잠금 해제");
             Add("按 Enter 解锁 · 按 Esc 返回上一级", "按 Enter 解鎖 · 按 Esc 返回上一層", "Press Enter to unlock · Press Esc to go up one level", "Enter でロック解除 · Esc で 1 つ上の階層へ", "Enter로 잠금 해제 · Esc로 상위 단계로");
-            Add("© MEIMAOA 版权所有", "© MEIMAOA 版權所有", "© MEIMAOA All rights reserved", "© MEIMAOA All rights reserved", "© MEIMAOA All rights reserved");
+            Add("© MEIMAO-A 版权所有", "© MEIMAO-A 版權所有", "© MEIMAO-A All rights reserved", "© MEIMAO-A All rights reserved", "© MEIMAO-A All rights reserved");
             Add("密码正确，正在解锁…", "密碼正確，正在解鎖…", "Password correct, unlocking…", "パスワードが正しいです。ロックを解除しています…", "비밀번호가 맞습니다. 잠금 해제 중…");
             Add("请输入访问密码", "請輸入存取密碼", "Enter the access password", "アクセスパスワードを入力してください", "접근 비밀번호를 입력하세요");
             Add("正在验证密码…", "正在驗證密碼…", "Verifying password…", "パスワードを確認中…", "비밀번호 확인 중…");
@@ -770,6 +770,34 @@ namespace ShutdownTimer.Services
             Add("重置权限失败：", "重設權限失敗：", "Failed to reset permissions: ", "アクセス許可のリセットに失敗しました：", "권한 재설정 실패: ");
             Add("重置权限失败", "重設權限失敗", "Failed to reset permissions", "アクセス許可のリセット失敗", "권한 재설정 실패");
             Add("已重置权限，正在重新加密…", "已重設權限，正在重新加密…", "Permissions reset; re-encrypting…", "アクセス許可をリセットしました。再暗号化中…", "권한을 재설정했습니다. 다시 암호화하는 중…");
+            // ===== 审计日志 / 配置备份 / 倒计时 / 快照 =====
+            Add("查看审计日志", "查看稽核記錄", "View audit log", "監査ログを表示", "감사 로그 보기");
+            Add("解锁后自动重新锁定（分钟）", "解鎖後自動重新鎖定（分鐘）", "Auto re-lock after unlock (minutes)", "ロック解除後に自動再ロック（分）", "잠금 해제 후 자동 재잠금(분)");
+            Add("自动重新锁定倒计时：", "自動重新鎖定倒數：", "Auto re-lock countdown: ", "自動再ロックまでの時間：", "자동 재잠금 카운트다운: ");
+            Add("尝试次数过多，请在 {0} 秒后重试。", "嘗試次數過多，請在 {0} 秒後重試。", "Too many attempts. Please try again in {0} seconds.", "試行回数が多すぎます。{0} 秒後に再試行してください。", "시도가 너무 많습니다. {0}초 후에 다시 시도하세요.");
+            Add("尝试次数过多，请在 30 秒后重试。", "嘗試次數過多，請在 30 秒後重試。", "Too many attempts. Please try again in 30 seconds.", "試行回数が多すぎます。30 秒後に再試行してください。", "시도가 너무 많습니다. 30초 후에 다시 시도하세요.");
+            Add("审计日志", "稽核記錄", "Audit log", "監査ログ", "감사 로그");
+            Add("配置备份与诊断", "設定備份與診斷", "Config backup & diagnostics", "設定のバックアップと診断", "설정 백업 및 진단");
+            Add("导出 / 导入设置", "匯出 / 匯入設定", "Export / import settings", "設定のエクスポート / インポート", "설정 내보내기 / 가져오기");
+            Add("把当前设置导出为 JSON 文件，或从 JSON 文件导入设置（导入后重启程序生效）。诊断日志导出到桌面 ZIP。", "將目前設定匯出為 JSON 檔案，或從 JSON 檔案匯入設定（匯入後重新啟動程式生效）。診斷記錄匯出到桌面 ZIP。", "Export the current settings to a JSON file or import settings from a JSON file (restart the app after importing). Diagnostics are exported to a ZIP on the Desktop.", "現在の設定を JSON ファイルにエクスポート、または JSON ファイルからインポート（インポート後は再起動が必要）。診断ログはデスクトップに ZIP でエクスポートされます。", "현재 설정을 JSON 파일로 내보내거나 JSON에서 가져옵니다(가져온 후 앱 재시작). 진단 로그는 바탕 화면에 ZIP으로 내보냅니다.");
+            Add("导出设置", "匯出設定", "Export settings", "設定をエクスポート", "설정 내보내기");
+            Add("导入设置", "匯入設定", "Import settings", "設定をインポート", "설정 가져오기");
+            Add("导出诊断日志", "匯出診斷記錄", "Export diagnostics", "診断ログをエクスポート", "진단 로그 내보내기");
+            Add("已导出设置：", "已匯出設定：", "Settings exported: ", "設定をエクスポートしました：", "설정을 내보냈습니다: ");
+            Add("导出设置失败：", "匯出設定失敗：", "Failed to export settings: ", "設定のエクスポートに失敗しました：", "설정 내보내기 실패: ");
+            Add("导入设置失败：文件格式不正确。", "匯入設定失敗：檔案格式不正確。", "Failed to import settings: invalid file format.", "設定のインポートに失敗しました：ファイル形式が正しくありません。", "설정 가져오기 실패: 파일 형식이 올바르지 않습니다.");
+            Add("设置已导入，请重启程序使其生效。", "設定已匯入，請重新啟動程式使其生效。", "Settings imported. Please restart the app to apply.", "設定をインポートしました。反映するにはアプリを再起動してください。", "설정을 가져왔습니다. 적용하려면 앱을 다시 시작하세요.");
+            Add("没有可导出的诊断日志。", "沒有可匯出的診斷記錄。", "No diagnostics logs to export.", "エクスポートする診断ログがありません。", "내보낼 진단 로그가 없습니다.");
+            Add("诊断日志已导出：", "診斷記錄已匯出：", "Diagnostics exported: ", "診断ログをエクスポートしました：", "진단 로그를 내보냈습니다: ");
+            Add("导出诊断日志失败：", "匯出診斷記錄失敗：", "Failed to export diagnostics: ", "診断ログのエクスポートに失敗しました：", "진단 로그 내보내기 실패: ");
+            Add("导入设置失败：", "匯入設定失敗：", "Failed to import settings: ", "設定のインポートに失敗しました：", "설정 가져오기 실패: ");
+            Add("请先开始预览再保存快照。", "請先開始預覽再儲存快照。", "Start the preview before saving a snapshot.", "スナップショットを保存する前にプレビューを開始してください。", "스냅샷을 저장하기 전에 미리 보기를 시작하세요.");
+            Add("快照已保存：", "快照已儲存：", "Snapshot saved: ", "スナップショットを保存しました：", "스냅샷을 저장했습니다: ");
+            Add("快照已保存", "快照已儲存", "Snapshot saved", "スナップショットを保存しました", "스냅샷 저장됨");
+            Add("保存快照失败：", "儲存快照失敗：", "Failed to save snapshot: ", "スナップショットの保存に失敗しました：", "스냅샷 저장 실패: ");
+            Add("保存快照", "儲存快照", "Save snapshot", "スナップショットを保存", "스냅샷 저장");
+            Add("重新锁定文件夹", "重新鎖定資料夾", "Re-lock folders", "フォルダーを再ロック", "폴더 다시 잠금");
+            Add("立即关机", "立即關機", "Shut down now", "今すぐシャットダウン", "지금 종료");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

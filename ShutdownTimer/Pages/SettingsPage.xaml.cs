@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -442,6 +445,10 @@ namespace ShutdownTimer.Pages
                 var c = AppConfig.Load();
                 c.SilentUpdate = SilentUpdateSwitch.IsOn;
                 c.Save();
+
+                // 静默更新依赖开机自启动（/silent）后的后台检查：开启静默更新时自动开启开机自启动
+                if (SilentUpdateSwitch.IsOn && !StartupManager.IsEnabled())
+                    StartupManager.Enable();
             }
             catch { }
         }
@@ -619,6 +626,102 @@ namespace ShutdownTimer.Pages
                 ResetTutorialsButton.IsEnabled = !c.LockTutorials;
             }
             catch { }
+        }
+
+        // ==================== 配置导出 / 导入 / 诊断日志 ====================
+
+        private async Task ShowInfoAsync(string message)
+        {
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = this.XamlRoot,
+                    Title = Loc.T("提示"),
+                    Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+                    CloseButtonText = Loc.T("确定")
+                };
+                await dialog.ShowAsync();
+            }
+            catch { }
+        }
+
+        private async void ExportSettings_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var picker = new FileSavePicker();
+                picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+                picker.SuggestedFileName = "ShutdownTimer-settings";
+                picker.FileTypeChoices.Add("JSON", new List<string> { ".json" });
+                var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.MainWindowInstance);
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+                var file = await picker.PickSaveFileAsync();
+                if (file is null) return;
+
+                var cfg = AppConfig.Load();
+                string json = System.Text.Json.JsonSerializer.Serialize(cfg,
+                    new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                await Windows.Storage.FileIO.WriteTextAsync(file, json);
+                await ShowInfoAsync(Loc.T("已导出设置：") + "\n" + file.Path);
+            }
+            catch (Exception ex) { await ShowInfoAsync(Loc.T("导出设置失败：") + ex.Message); }
+        }
+
+        private async void ImportSettings_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var picker = new FileOpenPicker();
+                picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+                picker.FileTypeFilter.Add(".json");
+                var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.MainWindowInstance);
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+                var file = await picker.PickSingleFileAsync();
+                if (file is null) return;
+
+                string json = await Windows.Storage.FileIO.ReadTextAsync(file);
+                var cfg = System.Text.Json.JsonSerializer.Deserialize<AppConfig>(json);
+                if (cfg is null) { await ShowInfoAsync(Loc.T("导入设置失败：文件格式不正确。")); return; }
+                cfg.Save();
+                await ShowInfoAsync(Loc.T("设置已导入，请重启程序使其生效。"));
+            }
+            catch (Exception ex) { await ShowInfoAsync(Loc.T("导入设置失败：") + ex.Message); }
+        }
+
+        private async void ExportDiagnostics_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                string zip = Path.Combine(desktop,
+                    "ShutdownTimer-diagnostics-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
+
+                var files = new List<string>();
+                try { if (File.Exists(FolderGuard.Core.Log.FilePath)) files.Add(FolderGuard.Core.Log.FilePath); } catch { }
+                try { if (File.Exists(FolderGuard.Core.AuditLog.FilePath)) files.Add(FolderGuard.Core.AuditLog.FilePath); } catch { }
+                try { files.AddRange(Directory.GetFiles(desktop, "ShutdownTimer_*crash*.log")); } catch { }
+                try { if (File.Exists(AppConfig.GetConfigPath())) files.Add(AppConfig.GetConfigPath()); } catch { }
+
+                var list = files.Where(File.Exists).Distinct().ToList();
+                if (list.Count == 0) { await ShowInfoAsync(Loc.T("没有可导出的诊断日志。")); return; }
+
+                using (var zipStream = new FileStream(zip, FileMode.Create))
+                using (var archive = new System.IO.Compression.ZipArchive(zipStream, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    foreach (var f in list)
+                    {
+                        try
+                        {
+                            string entryName = Path.GetFileName(f);
+                            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, f, entryName);
+                        }
+                        catch { }
+                    }
+                }
+                await ShowInfoAsync(Loc.T("诊断日志已导出：") + "\n" + zip);
+            }
+            catch (Exception ex) { await ShowInfoAsync(Loc.T("导出诊断日志失败：") + ex.Message); }
         }
     }
 }

@@ -12,7 +12,7 @@ namespace ShutdownTimer.Services
 {
     /// <summary>
     /// ShutdownTimer 内置的文件夹访问保护宿主。
-    /// 它把原先独立的 MEIMAOA FolderGuard 保护引擎、加密配置仓库与录屏检测
+    /// 它把原先独立的 MEIMAO-A FolderGuard 保护引擎、加密配置仓库与录屏检测
     /// 运行在 ShutdownTimer 主进程内，三个版本共用同一套实现。
     /// </summary>
     public sealed class FolderProtectionService
@@ -200,6 +200,9 @@ namespace ShutdownTimer.Services
 
         public bool IsAccessUnlocked => _accessUnlocked;
 
+        /// <summary>自动重新锁定的时间点（解锁状态下有效，用于倒计时显示）。</summary>
+        public DateTime? AutoRelockAt { get; private set; }
+
         private byte[] GetOrCreateVaultSalt()
         {
             byte[]? salt = null;
@@ -257,13 +260,14 @@ namespace ShutdownTimer.Services
                 return (true, "");
             });
 
-            if (!result.Item1) return result;
+            if (!result.Item1) { AuditLog.Write("解锁访问失败：" + result.Item2); return result; }
 
             _accessUnlocked = true;
             try { _engine.Stop(); } catch { }
             StartAutoRelock();
             StateChanged?.Invoke();
             Log.Info("已用密码派生密钥解锁访问");
+            AuditLog.Write("解锁访问成功");
             return result;
         }
 
@@ -298,6 +302,7 @@ namespace ShutdownTimer.Services
             try { _engine.Start(); _engine.ForceRelock(); } catch { }
             StateChanged?.Invoke();
             Log.Info("已重新锁定访问：" + (result.Item1 ? "加密完成" : result.Item2));
+            AuditLog.Write(result.Item1 ? "重新锁定：加密完成" : "重新锁定失败：" + result.Item2);
             return result;
         }
 
@@ -314,11 +319,12 @@ namespace ShutdownTimer.Services
             try
             {
                 var r = VaultCrypto.EncryptFolder(folder, key);
-                if (r.Failed > 0) { error = r.LastError ?? "加密失败"; return false; }
-                if (!FolderProtectionEnhancer.LockAccess(folder, out string e)) { error = e; return false; }
+                if (r.Failed > 0) { error = r.LastError ?? "加密失败"; AuditLog.Write("加密失败：" + folder + "：" + error); return false; }
+                if (!FolderProtectionEnhancer.LockAccess(folder, out string e)) { error = e; AuditLog.Write("加密失败：" + folder + "：" + error); return false; }
+                AuditLog.Write("加密完成：" + folder);
                 return true;
             }
-            catch (Exception ex) { error = ex.Message; return false; }
+            catch (Exception ex) { error = ex.Message; AuditLog.Write("加密失败：" + folder + "：" + ex.Message); return false; }
         }
 
         /// <summary>移除受保护文件夹前：用内存中的密钥解密（若已加密）。</summary>
@@ -377,19 +383,22 @@ namespace ShutdownTimer.Services
         private void StartAutoRelock()
         {
             StopAutoRelock();
+            int minutes = Math.Max(1, Math.Min(240, Store.Config.VaultAutoRelockMinutes));
+            AutoRelockAt = DateTime.Now.AddMinutes(minutes);
             _autoRelockTimer = new System.Threading.Timer(_ =>
             {
                 _dispatcher.TryEnqueue(async () =>
                 {
                     try { if (_accessUnlocked) await RelockAccessAsync(); } catch { }
                 });
-            }, null, TimeSpan.FromMinutes(10), Timeout.InfiniteTimeSpan);
+            }, null, TimeSpan.FromMinutes(minutes), Timeout.InfiniteTimeSpan);
         }
 
         private void StopAutoRelock()
         {
             try { _autoRelockTimer?.Dispose(); } catch { }
             _autoRelockTimer = null;
+            AutoRelockAt = null;
         }
 
         public void Dispose()

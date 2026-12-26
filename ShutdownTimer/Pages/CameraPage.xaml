@@ -55,6 +55,12 @@
                                         Height="32"
                                         VerticalAlignment="Center"
                                         Click="StopCamera_Click"/>
+                                <Button x:Name="SnapshotButton"
+                                        Content="保存快照"
+                                        MinWidth="88"
+                                        Height="32"
+                                        VerticalAlignment="Center"
+                                        Click="Snapshot_Click"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>

@@ -34,6 +34,9 @@ namespace ShutdownTimer.Services
         private const uint TPM_RIGHTBUTTON = 0x0002;
         private const uint CMD_SHOW = 1001;
         private const uint CMD_EXIT = 1002;
+        private const uint CMD_FOLDERS = 1003;
+        private const uint CMD_RELOCK = 1004;
+        private const uint CMD_SHUTDOWN = 1005;
 
         private static readonly IntPtr HWND_MESSAGE = new IntPtr(-3);
 
@@ -159,6 +162,9 @@ namespace ShutdownTimer.Services
         public event Action? LeftClick;
         public event Action? ShowRequested;
         public event Action? ExitRequested;
+        public event Action? FolderProtectionRequested;
+        public event Action? RelockRequested;
+        public event Action? ShutdownRequested;
 
         private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
@@ -207,6 +213,10 @@ namespace ShutdownTimer.Services
             // 右键菜单
             _hMenu = CreatePopupMenu();
             AppendMenu(_hMenu, MF_STRING, CMD_SHOW, Loc.T("显示主窗口"));
+            AppendMenu(_hMenu, MF_STRING, CMD_FOLDERS, Loc.T("文件夹保护"));
+            AppendMenu(_hMenu, MF_STRING, CMD_RELOCK, Loc.T("重新锁定文件夹"));
+            AppendMenu(_hMenu, MF_SEPARATOR, 0, "");
+            AppendMenu(_hMenu, MF_STRING, CMD_SHUTDOWN, Loc.T("立即关机"));
             AppendMenu(_hMenu, MF_SEPARATOR, 0, "");
             AppendMenu(_hMenu, MF_STRING, CMD_EXIT, Loc.T("退出"));
 
@@ -238,6 +248,9 @@ namespace ShutdownTimer.Services
                         TPM_RETURNCMD | TPM_RIGHTBUTTON,
                         pt.X, pt.Y, 0, hWnd, IntPtr.Zero);
                     if (cmd == CMD_SHOW) ShowRequested?.Invoke();
+                    else if (cmd == CMD_FOLDERS) FolderProtectionRequested?.Invoke();
+                    else if (cmd == CMD_RELOCK) RelockRequested?.Invoke();
+                    else if (cmd == CMD_SHUTDOWN) ShutdownRequested?.Invoke();
                     else if (cmd == CMD_EXIT) ExitRequested?.Invoke();
                     PostMessage(hWnd, 0, IntPtr.Zero, IntPtr.Zero);
                 }

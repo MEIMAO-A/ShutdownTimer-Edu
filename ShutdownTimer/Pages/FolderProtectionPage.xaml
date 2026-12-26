@@ -174,6 +174,8 @@
                                         Click="Relock_Click"/>
                                 <Button Content="刷新状态"
                                         Click="Refresh_Click"/>
+                                <Button Content="查看审计日志"
+                                        Click="ViewAuditLog_Click"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -206,6 +208,22 @@
                                 <Button x:Name="VaultRelockButton"
                                         Content="加密并重新锁定"
                                         Click="VaultRelock_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="VaultCountdownText"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Visibility="Collapsed"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="解锁后自动重新锁定（分钟）"
+                                           VerticalAlignment="Center"
+                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <NumberBox x:Name="VaultMinutesBox"
+                                           Width="110"
+                                           Minimum="1"
+                                           Maximum="240"
+                                           SmallChange="1"
+                                           ValueChanged="VaultMinutes_Changed"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>

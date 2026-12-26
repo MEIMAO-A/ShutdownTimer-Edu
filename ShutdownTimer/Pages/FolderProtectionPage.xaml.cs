@@ -30,10 +30,24 @@ namespace ShutdownTimer.Pages
         // 正在后台加密的文件夹（同一文件夹不重复启用；跨页面实例共享）
         private static readonly HashSet<string> EnhancingFolders = new(StringComparer.OrdinalIgnoreCase);
         private bool _busy;
+        private int _failedAttempts;
+        private DateTime _blockedUntil = DateTime.MinValue;
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _vaultCountdownTimer;
+        private bool _syncingVault;
 
         public FolderProtectionPage()
         {
             this.InitializeComponent();
+
+            // 解锁倒计时（每秒刷新）
+            try
+            {
+                _vaultCountdownTimer = DispatcherQueue.CreateTimer();
+                _vaultCountdownTimer.Interval = TimeSpan.FromSeconds(1);
+                _vaultCountdownTimer.Tick += (_, _) => UpdateVaultCountdown();
+                _vaultCountdownTimer.Start();
+            }
+            catch { }
 
             // 与其它页面一致：XAML 里的中文文案按当前语言自动翻译
             ShutdownTimer.Services.Localizer.ApplyOnLoaded(Content as Microsoft.UI.Xaml.FrameworkElement);
@@ -336,6 +350,15 @@ namespace ShutdownTimer.Pages
         private async void TryUnlock()
         {
             if (_service is null) return;
+
+            if (DateTime.Now < _blockedUntil)
+            {
+                int secs = (int)Math.Ceiling((_blockedUntil - DateTime.Now).TotalSeconds);
+                UnlockErrorText.Text = string.Format(Loc.T("尝试次数过多，请在 {0} 秒后重试。"), secs);
+                UnlockErrorText.Visibility = Visibility.Visible;
+                return;
+            }
+
             string password = UnlockPasswordBox.Password;
             if (string.IsNullOrEmpty(password))
             {
@@ -350,13 +373,26 @@ namespace ShutdownTimer.Pages
 
             if (!ok)
             {
-                UnlockErrorText.Text = Loc.T("密码错误，请重试。");
+                _failedAttempts++;
+                FolderGuard.Core.AuditLog.Write("访问密码验证失败（第 " + _failedAttempts + " 次）");
+                if (_failedAttempts >= 5)
+                {
+                    _failedAttempts = 0;
+                    _blockedUntil = DateTime.Now.AddSeconds(30);
+                    UnlockErrorText.Text = Loc.T("尝试次数过多，请在 30 秒后重试。");
+                }
+                else
+                {
+                    UnlockErrorText.Text = Loc.T("密码错误，请重试。");
+                }
                 UnlockErrorText.Visibility = Visibility.Visible;
                 UnlockPasswordBox.Password = string.Empty;
                 UnlockPasswordBox.Focus(FocusState.Programmatic);
                 return;
             }
 
+            _failedAttempts = 0;
+            FolderGuard.Core.AuditLog.Write("访问密码验证成功（进入管理页）");
             _unlocked = true;
             _service.SetSessionPassword(password);
             UnlockPasswordBox.Password = string.Empty;
@@ -427,8 +463,70 @@ namespace ShutdownTimer.Pages
                     : Loc.T("已硬锁定：未解锁时任何程序都无法读取或复制受保护文件夹；文件内容由密码派生密钥（PBKDF2 + AES-256-GCM）加密保存，解锁后临时解密。");
                 VaultUnlockButton.IsEnabled = !unlocked;
                 VaultRelockButton.IsEnabled = unlocked;
+
+                _syncingVault = true;
+                try { VaultMinutesBox.Value = Math.Clamp(_service.Store.Config.VaultAutoRelockMinutes, 1, 240); }
+                finally { _syncingVault = false; }
+                UpdateVaultCountdown();
             }
             catch { }
+        }
+
+        private void UpdateVaultCountdown()
+        {
+            if (_service is null) return;
+            try
+            {
+                if (!_service.IsAccessUnlocked || _service.AutoRelockAt is not DateTime at)
+                {
+                    VaultCountdownText.Visibility = Visibility.Collapsed;
+                    VaultCountdownText.Text = string.Empty;
+                    return;
+                }
+                var remaining = at - DateTime.Now;
+                if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+                VaultCountdownText.Visibility = Visibility.Visible;
+                VaultCountdownText.Text = Loc.T("自动重新锁定倒计时：") + remaining.ToString(@"mm\:ss");
+            }
+            catch { }
+        }
+
+        private void VaultMinutes_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (_service is null || _syncingVault) return;
+            try
+            {
+                double v = sender.Value;
+                if (double.IsNaN(v)) return;
+                int minutes = Math.Clamp((int)Math.Round(v), 1, 240);
+                _service.Store.Config.VaultAutoRelockMinutes = minutes;
+                try { _service.Store.Save(); } catch { }
+            }
+            catch { }
+        }
+
+        private async void ViewAuditLog_Click(object sender, RoutedEventArgs e)
+        {
+            string text = FolderGuard.Core.AuditLog.ReadTail(200);
+            var dialog = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("审计日志"),
+                Content = new ScrollViewer
+                {
+                    MaxHeight = 420,
+                    Content = new TextBlock
+                    {
+                        Text = text,
+                        TextWrapping = TextWrapping.Wrap,
+                        FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
+                        FontSize = 12,
+                        IsTextSelectionEnabled = true
+                    }
+                },
+                CloseButtonText = Loc.T("确定")
+            };
+            await dialog.ShowAsync();
         }
 
         private async void VaultUnlock_Click(object sender, RoutedEventArgs e)

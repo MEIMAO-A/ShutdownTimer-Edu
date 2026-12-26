@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -22,6 +23,7 @@ namespace ShutdownTimer.Pages
         private readonly List<DeviceInformation> _cameras = new();
         private MediaCapture? _capture;
         private SoftwareBitmapSource? _bitmapSource;
+        private SoftwareBitmap? _lastFrame;
         private CancellationTokenSource? _previewCts;
         private bool _loading;
 
@@ -157,6 +159,7 @@ namespace ShutdownTimer.Pages
                             try
                             {
                                 await source.SetBitmapAsync(display);
+                                try { _lastFrame?.Dispose(); _lastFrame = SoftwareBitmap.Copy(display); } catch { }
                             }
                             finally
                             {
@@ -177,6 +180,35 @@ namespace ShutdownTimer.Pages
             }
         }
 
+        private async void Snapshot_Click(object sender, RoutedEventArgs e)
+        {
+            var frame = _lastFrame;
+            if (frame == null) { CameraStatusText.Text = Loc.T("请先开始预览再保存快照。"); return; }
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ShutdownTimer");
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, "Camera_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+                using (var ms = new Windows.Storage.Streams.InMemoryRandomAccessStream())
+                {
+                    var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, ms);
+                    encoder.SetSoftwareBitmap(frame);
+                    await encoder.FlushAsync();
+                    ms.Seek(0);
+                    var bytes = new byte[(int)ms.Size];
+                    using (var dr = new Windows.Storage.Streams.DataReader(ms.GetInputStreamAt(0)))
+                    {
+                        await dr.LoadAsync((uint)ms.Size);
+                        dr.ReadBytes(bytes);
+                    }
+                    File.WriteAllBytes(path, bytes);
+                }
+                CameraStatusText.Text = Loc.T("快照已保存：") + path;
+                NotificationService.Show(Loc.T("快照已保存"), path);
+            }
+            catch (Exception ex) { CameraStatusText.Text = Loc.T("保存快照失败：") + ex.Message; }
+        }
+
         private void StopPreview()
         {
             try { _previewCts?.Cancel(); } catch { }
@@ -190,6 +222,8 @@ namespace ShutdownTimer.Pages
             }
 
             try { PreviewImage.Source = null; } catch { }
+            try { _lastFrame?.Dispose(); } catch { }
+            _lastFrame = null;
             _bitmapSource = null;
             PreviewPlaceholder.Visibility = Visibility.Visible;
         }

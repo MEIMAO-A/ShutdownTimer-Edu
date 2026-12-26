@@ -33,6 +33,9 @@ public sealed class GuardConfig
 
     /// <summary>密码派生密钥（保管箱 AES-256-GCM）使用的随机盐（Base64）。</summary>
     public string? VaultSalt { get; set; }
+
+    /// <summary>解锁访问后自动重新锁定的分钟数（1–240，默认 10）。</summary>
+    public int VaultAutoRelockMinutes { get; set; } = 10;
 }
 
 /// <summary>单个文件夹的独立密码验证数据；为空时回退到全局访问密码。</summary>

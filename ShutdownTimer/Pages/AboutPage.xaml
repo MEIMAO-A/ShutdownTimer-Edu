@@ -68,10 +68,10 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="© 2026 MEIMAOA 版权所有"
+                        <TextBlock Text="© 2026 MEIMAO-A 版权所有"
                                    Style="{ThemeResource BodyStrongTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                    <TextBlock Text="https://github.com/MEIMAOA"
+                    <TextBlock Text="https://github.com/MEIMAO-A"
                                    Style="{ThemeResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    IsTextSelectionEnabled="True"/>

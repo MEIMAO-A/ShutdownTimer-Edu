@@ -41,6 +41,10 @@ namespace ShutdownTimer.Pages
                 var c = AppConfig.Load();
                 c.SilentUpdate = SilentUpdateSwitch.IsOn;
                 c.Save();
+
+                // 静默更新依赖开机自启动（/silent）后的后台检查：开启静默更新时自动开启开机自启动
+                if (SilentUpdateSwitch.IsOn && !StartupManager.IsEnabled())
+                    StartupManager.Enable();
             }
             catch { }
         }

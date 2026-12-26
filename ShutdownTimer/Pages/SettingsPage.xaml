@@ -560,6 +560,29 @@
                 </StackPanel>
             </Border>
 
+            <!-- 配置备份与诊断 -->
+            <TextBlock Text="配置备份与诊断"
+                       Style="{ThemeResource BodyStrongTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Margin="0,12,0,4"/>
+
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="导出 / 导入设置"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                    <TextBlock Text="把当前设置导出为 JSON 文件，或从 JSON 文件导入设置（导入后重启程序生效）。诊断日志导出到桌面 ZIP。"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="导出设置" Click="ExportSettings_Click"/>
+                        <Button Content="导入设置" Click="ImportSettings_Click"/>
+                        <Button Content="导出诊断日志" Click="ExportDiagnostics_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 </Page>

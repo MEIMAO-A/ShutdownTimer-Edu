@@ -719,6 +719,32 @@ namespace ShutdownTimer
             _trayIcon = new TrayIcon(BuildInfo.AppName);
             _trayIcon.LeftClick += () => DispatcherQueue.TryEnqueue(RestoreWindow);
             _trayIcon.ShowRequested += () => DispatcherQueue.TryEnqueue(RestoreWindow);
+            _trayIcon.FolderProtectionRequested += () => DispatcherQueue.TryEnqueue(() =>
+            {
+                try { RestoreWindow(); SelectNavigationItem("folderprotection"); } catch { }
+            });
+            _trayIcon.RelockRequested += () => DispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    var svc = FolderProtectionService.Current;
+                    if (svc != null && svc.IsAccessUnlocked)
+                    {
+                        var r = await svc.RelockAccessAsync();
+                        NotificationService.Show(Loc.T(r.ok ? "加密完成" : "加密失败"),
+                            r.ok ? Loc.T("已完成加密并重新锁定所有受保护文件夹。") : r.error);
+                    }
+                    else
+                    {
+                        svc?.RelockAll();
+                    }
+                }
+                catch { }
+            });
+            _trayIcon.ShutdownRequested += () => DispatcherQueue.TryEnqueue(() =>
+            {
+                try { ShutdownHelper.ShutdownNow(); } catch { }
+            });
             _trayIcon.ExitRequested += () => DispatcherQueue.TryEnqueue(async () =>
             {
                 // 定制版：退出需要密码
