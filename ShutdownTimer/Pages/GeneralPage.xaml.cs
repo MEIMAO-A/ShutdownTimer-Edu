@@ -337,6 +337,18 @@ namespace ShutdownTimer.Pages
             TimeSpan t = picker.Time;
             string formatted = ShutdownTimeUtil.Format(true, selectedDays, t.Hours, t.Minutes, onceCheck.IsChecked == true);
 
+            // 冲突规则：同一时间 + 同一组星期已存在（无论启用与否）→ 不重复添加
+            string normalized = ShutdownTimeUtil.SetEnabled(formatted, true);
+            for (int i = 0; i < _times.Count; i++)
+            {
+                if (i == index) continue;
+                if (string.Equals(ShutdownTimeUtil.SetEnabled(_times[i], true), normalized, StringComparison.Ordinal))
+                {
+                    await ShowDuplicateTimeDialogAsync();
+                    return;
+                }
+            }
+
             if (isNew) _times.Add(formatted);
             else _times[index!.Value] = formatted;
 
@@ -404,15 +416,34 @@ namespace ShutdownTimer.Pages
         private void Template_Daily_Click(object sender, RoutedEventArgs e)
             => AddTemplateEntry(new[] { 0, 1, 2, 3, 4, 5, 6 }, 23, 0);
 
-        private void AddTemplateEntry(int[] days, int hour, int minute)
+        private async void AddTemplateEntry(int[] days, int hour, int minute)
         {
             if (_isLoading) return;
             if (AppConfig.Load().LockShutdown) return;
             string entry = ShutdownTimeUtil.Format(true, days, hour, minute);
-            if (_times.Contains(entry)) return;
+            for (int i = 0; i < _times.Count; i++)
+            {
+                if (string.Equals(ShutdownTimeUtil.SetEnabled(_times[i], true), entry, StringComparison.Ordinal))
+                {
+                    await ShowDuplicateTimeDialogAsync();
+                    return;
+                }
+            }
             _times.Add(entry);
             RenderTimeEntries();
             SaveConfig();
+        }
+
+        private async Task ShowDuplicateTimeDialogAsync()
+        {
+            var dlg = new ContentDialog
+            {
+                XamlRoot = this.XamlRoot,
+                Title = Loc.T("定时已存在"),
+                Content = Loc.T("已存在相同的定时关机设置（同一时间 / 同一组星期），未重复添加。"),
+                CloseButtonText = Loc.T("确定")
+            };
+            await dlg.ShowAsync();
         }
 
         private void EnableSwitch_Toggled(object sender, RoutedEventArgs e)

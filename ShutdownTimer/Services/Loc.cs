@@ -847,6 +847,14 @@ namespace ShutdownTimer.Services
             Add("定时抓拍已关闭。", "定時抓拍已關閉。", "Timed capture off.", "定期撮影オフ。", "정기 촬영 꺼짐.");
             Add("更新历史", "更新歷史", "Update history", "更新履歴", "업데이트 기록");
             Add("暂无更新历史记录。", "暫無更新歷史記錄。", "No update history yet.", "更新履歴はまだありません。", "아직 업데이트 기록이 없습니다.");
+            Add("定时已存在", "定時已存在", "Schedule already exists", "スケジュールは既に存在します", "예약이 이미 있습니다");
+            Add("已存在相同的定时关机设置（同一时间 / 同一组星期），未重复添加。", "已存在相同的定時關機設定（同一時間 / 同一組星期），未重複新增。", "An identical shutdown schedule (same time / same weekdays) already exists; nothing was added.", "同じシャットダウン予約（同じ時刻・同じ曜日）が既に存在するため、追加しませんでした。", "동일한 종료 예약(같은 시간 / 같은 요일)이 이미 있어 추가하지 않았습니다.");
+            Add("运动抓拍：关", "動作抓拍：關", "Motion capture: off", "動き検知撮影：オフ", "모션 촬영: 끄기");
+            Add("运动抓拍：开", "動作抓拍：開", "Motion capture: on", "動き検知撮影：オン", "모션 촬영: 켜기");
+            Add("画面变化超过阈值时保存快照（至少间隔 3 秒）", "畫面變化超過閾值時儲存快照（至少間隔 3 秒）", "Save a snapshot when the picture changes beyond the threshold (at least 3 s apart)", "画面の変化がしきい値を超えたらスナップショットを保存（最短 3 秒間隔）", "화면 변화가 임계값을 넘으면 스냅샷을 저장합니다(최소 3초 간격)");
+            Add("运动抓拍已开启：画面变化超过阈值时保存快照（至少间隔 3 秒）。", "動作抓拍已開啟：畫面變化超過閾值時儲存快照（至少間隔 3 秒）。", "Motion capture on: a snapshot is saved when the picture changes beyond the threshold (at least 3 s apart).", "動き検知撮影オン：画面の変化がしきい値を超えたらスナップショットを保存（最短 3 秒間隔）。", "모션 촬영 켜짐: 화면 변화가 임계값을 넘으면 스냅샷을 저장합니다(최소 3초 간격).");
+            Add("运动抓拍已关闭。", "動作抓拍已關閉。", "Motion capture off.", "動き検知撮影オフ。", "모션 촬영 꺼짐.");
+            Add("检测到画面变化，已保存快照。", "偵測到畫面變化，已儲存快照。", "Motion detected; snapshot saved.", "画面の変化を検出し、スナップショットを保存しました。", "화면 변화가 감지되어 스냅샷을 저장했습니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

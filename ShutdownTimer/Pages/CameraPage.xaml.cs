@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -27,6 +28,10 @@ namespace ShutdownTimer.Pages
         private CancellationTokenSource? _previewCts;
         private bool _loading;
         private Microsoft.UI.Dispatching.DispatcherQueueTimer? _captureTimer;
+        private bool _motionEnabled;
+        private byte[]? _motionPrevGrid;
+        private DateTime _motionLastEval = DateTime.MinValue;
+        private DateTime _motionLastSaved = DateTime.MinValue;
 
         public CameraPage()
         {
@@ -161,6 +166,7 @@ namespace ShutdownTimer.Pages
                             {
                                 await source.SetBitmapAsync(display);
                                 try { _lastFrame?.Dispose(); _lastFrame = SoftwareBitmap.Copy(display); } catch { }
+                                try { EvaluateMotion(display); } catch { }
                             }
                             finally
                             {
@@ -261,10 +267,68 @@ namespace ShutdownTimer.Pages
             if (TimedCaptureStatusText != null) TimedCaptureStatusText.Text = Loc.T("定时抓拍已关闭。");
         }
 
+        // ==================== 运动检测抓拍 ====================
+
+        private const int MotionGridW = 32;
+        private const int MotionGridH = 18;
+        private const double MotionThreshold = 10.0;
+
+        private void MotionCaptureSwitch_Toggled(object sender, RoutedEventArgs e)
+        {
+            _motionEnabled = MotionCaptureSwitch.IsOn;
+            _motionPrevGrid = null;
+            MotionStatusText.Text = _motionEnabled
+                ? Loc.T("运动抓拍已开启：画面变化超过阈值时保存快照（至少间隔 3 秒）。")
+                : Loc.T("运动抓拍已关闭。");
+        }
+
+        /// <summary>把当前帧缩成 32×18 的亮度网格，与上一帧比较；平均差超过阈值 → 保存快照。</summary>
+        private void EvaluateMotion(SoftwareBitmap bmp)
+        {
+            if (!_motionEnabled) return;
+            var now = DateTime.Now;
+            if ((now - _motionLastEval).TotalMilliseconds < 500) return;
+            _motionLastEval = now;
+
+            int w = bmp.PixelWidth, h = bmp.PixelHeight;
+            if (w <= 0 || h <= 0) return;
+            byte[] buf = new byte[w * h * 4];
+            bmp.CopyToBuffer(buf.AsBuffer());
+
+            var grid = new byte[MotionGridW * MotionGridH];
+            for (int gy = 0; gy < MotionGridH; gy++)
+            {
+                int y = (int)((gy + 0.5) * h / MotionGridH);
+                for (int gx = 0; gx < MotionGridW; gx++)
+                {
+                    int x = (int)((gx + 0.5) * w / MotionGridW);
+                    int o = (y * w + x) * 4;
+                    int lum = (buf[o] * 114 + buf[o + 1] * 587 + buf[o + 2] * 299) / 1000;
+                    grid[gy * MotionGridW + gx] = (byte)lum;
+                }
+            }
+
+            if (_motionPrevGrid != null)
+            {
+                double sum = 0;
+                for (int i = 0; i < grid.Length; i++) sum += Math.Abs(grid[i] - _motionPrevGrid[i]);
+                double diff = sum / grid.Length;
+                if (diff >= MotionThreshold && (now - _motionLastSaved).TotalSeconds >= 3)
+                {
+                    _motionLastSaved = now;
+                    MotionStatusText.Text = Loc.T("检测到画面变化，已保存快照。") + " (Δ" + diff.ToString("F1") + ")";
+                    _ = SaveFrameAsync(false);
+                }
+            }
+            _motionPrevGrid = grid;
+        }
+
         private void StopPreview()
         {
             StopTimedCapture();
             try { if (TimedCaptureSwitch != null && TimedCaptureSwitch.IsOn) TimedCaptureSwitch.IsOn = false; } catch { }
+            _motionPrevGrid = null;
+            try { if (MotionCaptureSwitch != null && MotionCaptureSwitch.IsOn) MotionCaptureSwitch.IsOn = false; } catch { }
             try { _previewCts?.Cancel(); } catch { }
             try { _previewCts?.Dispose(); } catch { }
             _previewCts = null;

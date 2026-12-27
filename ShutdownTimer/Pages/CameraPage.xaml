@@ -94,6 +94,20 @@
                                Style="{ThemeResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <ToggleSwitch x:Name="MotionCaptureSwitch"
+                                      OffContent="运动抓拍：关"
+                                      OnContent="运动抓拍：开"
+                                      Toggled="MotionCaptureSwitch_Toggled"/>
+                        <TextBlock Text="画面变化超过阈值时保存快照（至少间隔 3 秒）"
+                                   VerticalAlignment="Center"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="MotionStatusText"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
 
