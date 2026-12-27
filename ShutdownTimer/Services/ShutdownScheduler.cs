@@ -103,6 +103,25 @@ namespace ShutdownTimer.Services
                         return;
                     }
                 }
+
+                // 清理计划：每天在设定时间清理一次临时文件
+                if (c.CleanupScheduleEnabled &&
+                    now.Hour == c.CleanupHour && now.Minute == c.CleanupMinute &&
+                    c.CleanupLastRun != now.ToString("yyyy-MM-dd"))
+                {
+                    c.CleanupLastRun = now.ToString("yyyy-MM-dd");
+                    try { c.Save(); } catch { }
+                    _ = System.Threading.Tasks.Task.Run(() =>
+                    {
+                        try
+                        {
+                            var (count, freed) = CleanupService.CleanTempFolders();
+                            NotificationService.Show(Loc.T("定时清理完成"),
+                                string.Format(Loc.T("已清理 {0} 个临时文件，释放 {1}。"), count, SystemInfoService.FormatBytes(freed)));
+                        }
+                        catch { }
+                    });
+                }
             }
             catch { }
         }

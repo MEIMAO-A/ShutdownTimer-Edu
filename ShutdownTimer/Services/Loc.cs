@@ -868,6 +868,11 @@ namespace ShutdownTimer.Services
             Add("设为 0 分钟则关闭此功能（鼠标 / 键盘无输入即视为空闲）", "設為 0 分鐘則關閉此功能（滑鼠 / 鍵盤無輸入即視為閒置）", "Set 0 to turn this off (no mouse / keyboard input counts as idle)", "0 分で無効（マウス・キーボードの入力がない状態をアイドルとみなします）", "0분이면 끄기(마우스 / 키보드 입력이 없으면 유휴로 간주)");
             Add("空闲自动关机", "閒置自動關機", "Idle shutdown", "アイドル時のシャットダウン", "유휴 자동 종료");
             Add("已空闲 {0} 分钟，即将自动关机。", "已閒置 {0} 分鐘，即將自動關機。", "Idle for {0} minutes — shutting down now.", "{0} 分間アイドル状態のため、まもなくシャットダウンします。", "{0}분 동안 유휴 상태여서 곧 종료합니다.");
+            Add("清理计划", "清理計劃", "Cleanup schedule", "クリーンアップ計画", "정리 계획");
+            Add("每天定时清理临时文件", "每天定時清理暫存檔", "Clean temporary files daily at a set time", "毎日決まった時刻に一時ファイルをクリーンアップ", "매일 정해진 시간에 임시 파일 정리");
+            Add("到点自动执行「临时文件清理」，完成后发通知（程序运行期间生效）", "到點自動執行「暫存檔清理」，完成後發通知（程式執行期間生效）", "Runs \"Clean temp files\" automatically at the set time and notifies when done (while the app is running)", "設定時刻に「一時ファイルのクリーンアップ」を自動実行し、完了時に通知します（アプリ実行中のみ有効）", "지정한 시간에 \"임시 파일 정리\"를 자동 실행하고 완료 시 알림(앱이 실행 중일 때만 적용)");
+            Add("定时清理完成", "定時清理完成", "Scheduled cleanup finished", "定期クリーンアップ完了", "예약 정리 완료");
+            Add("已清理 {0} 个临时文件，释放 {1}。", "已清理 {0} 個暫存檔，釋放 {1}。", "Cleaned {0} temporary files, freed {1}.", "一時ファイル {0} 個を削除し、{1} を解放しました。", "임시 파일 {0}개를 정리하여 {1}을(를) 확보했습니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

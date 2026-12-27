@@ -57,6 +57,26 @@
                     </Grid>
                 </Border>
 
+                <TextBlock Text="清理计划" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,12,0,4"/>
+                <Border Style="{StaticResource SettingsCardBorderStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="每天定时清理临时文件" Style="{ThemeResource BodyStrongTextBlockStyle}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                            <TextBlock Text="到点自动执行「临时文件清理」，完成后发通知（程序运行期间生效）" Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TimePicker x:Name="CleanupTimePicker" ClockIdentifier="24HourClock" MinuteIncrement="1" TimeChanged="CleanupTime_Changed"/>
+                            <ToggleSwitch x:Name="CleanupScheduleSwitch" OnContent="开" OffContent="关" Toggled="CleanupScheduleSwitch_Toggled"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
                 <TextBlock Text="大文件扫描" Style="{ThemeResource BodyStrongTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,12,0,4"/>
 

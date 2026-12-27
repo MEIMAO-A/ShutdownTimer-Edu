@@ -60,6 +60,13 @@ namespace ShutdownTimer.Services
 
         /// <summary>条件触发：空闲超过该分钟数后自动关机（0 = 关闭）。</summary>
         public int IdleShutdownMinutes { get; set; } = 0;
+
+        // 清理计划
+        public bool CleanupScheduleEnabled { get; set; } = false;
+        public int CleanupHour { get; set; } = 3;
+        public int CleanupMinute { get; set; } = 0;
+        /// <summary>上次自动清理的日期（yyyy-MM-dd），用于每天只自动跑一次。</summary>
+        public string? CleanupLastRun { get; set; }
         public bool AutoRestartEnabled { get; set; } = false;
         public int AutoRestartHour { get; set; } = 3;
         public int AutoRestartMinute { get; set; } = 0;

@@ -11,6 +11,7 @@ namespace ShutdownTimer.Pages
     public sealed partial class CleanupPage : Page
     {
         private readonly ObservableCollection<LargeFile> _files = new();
+        private bool _cleanupLoading = true;
 
         public CleanupPage()
         {
@@ -19,6 +20,43 @@ namespace ShutdownTimer.Pages
             LargeFileHost.ItemsSource = _files;
             ScanPathText.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             _ = UpdateTempSizeAsync();
+
+            try
+            {
+                var cfg = AppConfig.Load();
+                CleanupScheduleSwitch.IsOn = cfg.CleanupScheduleEnabled;
+                CleanupTimePicker.Time = new TimeSpan(cfg.CleanupHour, cfg.CleanupMinute, 0);
+            }
+            catch { }
+            _cleanupLoading = false;
+        }
+
+        // ==================== 清理计划 ====================
+
+        private void CleanupScheduleSwitch_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (_cleanupLoading) return;
+            try
+            {
+                var c = AppConfig.Load();
+                c.CleanupScheduleEnabled = CleanupScheduleSwitch.IsOn;
+                c.Save();
+            }
+            catch { }
+        }
+
+        private void CleanupTime_Changed(object sender, TimePickerValueChangedEventArgs args)
+        {
+            if (_cleanupLoading) return;
+            try
+            {
+                TimeSpan ts = args.NewTime;
+                var c = AppConfig.Load();
+                c.CleanupHour = ts.Hours;
+                c.CleanupMinute = ts.Minutes;
+                c.Save();
+            }
+            catch { }
         }
 
         private async Task UpdateTempSizeAsync()
