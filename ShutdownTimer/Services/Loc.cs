@@ -855,6 +855,9 @@ namespace ShutdownTimer.Services
             Add("运动抓拍已开启：画面变化超过阈值时保存快照（至少间隔 3 秒）。", "動作抓拍已開啟：畫面變化超過閾值時儲存快照（至少間隔 3 秒）。", "Motion capture on: a snapshot is saved when the picture changes beyond the threshold (at least 3 s apart).", "動き検知撮影オン：画面の変化がしきい値を超えたらスナップショットを保存（最短 3 秒間隔）。", "모션 촬영 켜짐: 화면 변화가 임계값을 넘으면 스냅샷을 저장합니다(최소 3초 간격).");
             Add("运动抓拍已关闭。", "動作抓拍已關閉。", "Motion capture off.", "動き検知撮影オフ。", "모션 촬영 꺼짐.");
             Add("检测到画面变化，已保存快照。", "偵測到畫面變化，已儲存快照。", "Motion detected; snapshot saved.", "画面の変化を検出し、スナップショットを保存しました。", "화면 변화가 감지되어 스냅샷을 저장했습니다.");
+            Add("状态历史（最近 2 分钟）", "狀態歷史（最近 2 分鐘）", "Status history (last 2 minutes)", "状態履歴（直近 2 分間）", "상태 기록(최근 2분)");
+            Add("蓝色：内存占用　橙色：CPU 使用率（每 2 秒采样一次）", "藍色：記憶體佔用　橙色：CPU 使用率（每 2 秒取樣一次）", "Blue: memory usage   Orange: CPU usage (sampled every 2 s)", "青：メモリ使用率　オレンジ：CPU 使用率（2 秒ごとにサンプリング）", "파랑: 메모리 사용량   주황: CPU 사용률(2초마다 샘플링)");
+            Add("内存 {0:0}% · CPU {1:0}% · 采样 {2} 次", "記憶體 {0:0}% · CPU {1:0}% · 取樣 {2} 次", "Memory {0:0}% · CPU {1:0}% · {2} samples", "メモリ {0:0}% · CPU {1:0}% · {2} 回サンプル", "메모리 {0:0}% · CPU {1:0}% · {2}회 샘플");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

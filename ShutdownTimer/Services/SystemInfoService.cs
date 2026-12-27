@@ -88,6 +88,38 @@ namespace ShutdownTimer.Services
 
         public static int GetCpuCores() => Environment.ProcessorCount;
 
+        // ==================== CPU 使用率（GetSystemTimes 差分） ====================
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetSystemTimes(out long idleTime, out long kernelTime, out long userTime);
+
+        private static long _prevIdleTime, _prevKernelTime, _prevUserTime;
+        private static bool _hasPrevCpuSample;
+
+        /// <summary>自上次调用以来的 CPU 使用率 (0–100)。首次调用返回 0 并建立基线。</summary>
+        public static double GetCpuUsagePercent()
+        {
+            try
+            {
+                if (!GetSystemTimes(out long idle, out long kernel, out long user)) return 0;
+                if (!_hasPrevCpuSample)
+                {
+                    _prevIdleTime = idle; _prevKernelTime = kernel; _prevUserTime = user;
+                    _hasPrevCpuSample = true;
+                    return 0;
+                }
+                long dIdle = idle - _prevIdleTime;
+                long dKernel = kernel - _prevKernelTime;
+                long dUser = user - _prevUserTime;
+                _prevIdleTime = idle; _prevKernelTime = kernel; _prevUserTime = user;
+                long total = dKernel + dUser;
+                if (total <= 0) return 0;
+                double usage = (double)(total - dIdle) / total * 100.0;
+                return Math.Max(0, Math.Min(100, usage));
+            }
+            catch { return 0; }
+        }
+
         // ---- 内存 ----
         public static (long totalBytes, long availBytes, double usedPercent) GetMemory()
         {

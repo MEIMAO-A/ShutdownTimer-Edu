@@ -114,6 +114,23 @@
 					</StackPanel>
 				</Border>
 
+				<TextBlock Text="状态历史（最近 2 分钟）"
+                           Style="{ThemeResource BodyStrongTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Margin="0,12,0,4"/>
+				<Border Style="{StaticResource SettingsCardBorderStyle}">
+					<StackPanel Spacing="8">
+						<TextBlock x:Name="HistorySummaryText"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+						<Grid x:Name="HistoryHost" Height="120" SizeChanged="HistoryHost_SizeChanged">
+							<Canvas x:Name="HistoryCanvas"/>
+						</Grid>
+						<TextBlock Text="蓝色：内存占用　橙色：CPU 使用率（每 2 秒采样一次）"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+					</StackPanel>
+				</Border>
 				<TextBlock Text="磁盘"
                            Style="{ThemeResource BodyStrongTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
