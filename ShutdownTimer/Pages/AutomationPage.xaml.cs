@@ -33,6 +33,7 @@ namespace ShutdownTimer.Pages
             {
                 var c = AppConfig.Load();
                 LockMinutesBox.Value = c.AutoLockMinutes;
+                IdleShutdownBox.Value = c.IdleShutdownMinutes;
             }
             finally { _loading = false; }
             RenderCards();
@@ -311,6 +312,18 @@ namespace ShutdownTimer.Pages
             var c = AppConfig.Load();
             c.AutoLockMinutes = double.IsNaN(s.Value) ? 0 : (int)s.Value;
             c.Save();
+        }
+
+        private void IdleShutdown_Changed(NumberBox s, NumberBoxValueChangedEventArgs a)
+        {
+            if (_loading) return;
+            try
+            {
+                var c = AppConfig.Load();
+                c.IdleShutdownMinutes = double.IsNaN(s.Value) ? 0 : (int)Math.Max(0, Math.Min(1440, s.Value));
+                c.Save();
+            }
+            catch { }
         }
 
         private void TestLock_Click(object sender, RoutedEventArgs e)

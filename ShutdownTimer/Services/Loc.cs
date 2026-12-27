@@ -863,6 +863,11 @@ namespace ShutdownTimer.Services
             Add("限速（KB/s，0=不限）", "限速（KB/s，0=不限）", "Speed limit (KB/s, 0 = unlimited)", "速度制限（KB/s、0 = 無制限）", "속도 제한(KB/s, 0 = 무제한)");
             Add("继续下载…", "繼續下載…", "Resuming download…", "ダウンロードを再開しています…", "다운로드를 계속합니다…");
             Add("已暂停下载。点击「继续」恢复。", "已暫停下載。點擊「繼續」恢復。", "Download paused. Click \"Resume\" to continue.", "ダウンロードを一時停止しました。「再開」をクリックして続けてください。", "다운로드가 일시 중지되었습니다. \"계속\"을 클릭하면 이어집니다.");
+            Add("条件触发", "條件觸發", "Condition triggers", "条件トリガー", "조건 트리거");
+            Add("空闲超过以下分钟数后自动关机", "閒置超過以下分鐘數後自動關機", "Shut down after being idle for this many minutes", "次の分数以上アイドル状態が続いたらシャットダウン", "다음 분 수 이상 유휴 상태이면 자동 종료");
+            Add("设为 0 分钟则关闭此功能（鼠标 / 键盘无输入即视为空闲）", "設為 0 分鐘則關閉此功能（滑鼠 / 鍵盤無輸入即視為閒置）", "Set 0 to turn this off (no mouse / keyboard input counts as idle)", "0 分で無効（マウス・キーボードの入力がない状態をアイドルとみなします）", "0분이면 끄기(마우스 / 키보드 입력이 없으면 유휴로 간주)");
+            Add("空闲自动关机", "閒置自動關機", "Idle shutdown", "アイドル時のシャットダウン", "유휴 자동 종료");
+            Add("已空闲 {0} 分钟，即将自动关机。", "已閒置 {0} 分鐘，即將自動關機。", "Idle for {0} minutes — shutting down now.", "{0} 分間アイドル状態のため、まもなくシャットダウンします。", "{0}분 동안 유휴 상태여서 곧 종료합니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

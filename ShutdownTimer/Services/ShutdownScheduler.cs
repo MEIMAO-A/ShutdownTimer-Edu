@@ -87,6 +87,22 @@ namespace ShutdownTimer.Services
                         }
                     }
                 }
+
+                // 条件触发：空闲超过 N 分钟 → 自动关机（同一分钟内只触发一次）
+                if (c.IdleShutdownMinutes > 0)
+                {
+                    TimeSpan idle = IdleTime.GetIdleTime();
+                    if (idle.TotalMinutes >= c.IdleShutdownMinutes)
+                    {
+                        if (TryFire($"idle:{now:yyyyMMddHHmm}"))
+                        {
+                            NotificationService.Show(Loc.T("空闲自动关机"),
+                                string.Format(Loc.T("已空闲 {0} 分钟，即将自动关机。"), c.IdleShutdownMinutes));
+                            ShutdownHelper.ShutdownNow();
+                        }
+                        return;
+                    }
+                }
             }
             catch { }
         }

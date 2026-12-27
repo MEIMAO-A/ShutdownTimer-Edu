@@ -37,6 +37,24 @@
                 </Grid>
             </Border>
 
+            <TextBlock Text="条件触发" Style="{ThemeResource BodyStrongTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,12,0,4"/>
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="空闲超过以下分钟数后自动关机" Style="{ThemeResource BodyStrongTextBlockStyle}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        <TextBlock Text="设为 0 分钟则关闭此功能（鼠标 / 键盘无输入即视为空闲）" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                    <NumberBox Grid.Column="1" x:Name="IdleShutdownBox" Width="120" Minimum="0" Maximum="1440"
+                               SpinButtonPlacementMode="Compact" ValueChanged="IdleShutdown_Changed"/>
+                </Grid>
+            </Border>
+
             <Button Content="立即测试：锁定屏幕" Click="TestLock_Click" Margin="0,16,0,0"/>
             <Button Content="立即测试：休眠" Click="TestHibernate_Click"/>
             <Button Content="取消已计划的关机/重启" Click="Abort_Click"/>

@@ -57,6 +57,9 @@ namespace ShutdownTimer.Services
 
         // 自动化
         public int AutoLockMinutes { get; set; } = 0;
+
+        /// <summary>条件触发：空闲超过该分钟数后自动关机（0 = 关闭）。</summary>
+        public int IdleShutdownMinutes { get; set; } = 0;
         public bool AutoRestartEnabled { get; set; } = false;
         public int AutoRestartHour { get; set; } = 3;
         public int AutoRestartMinute { get; set; } = 0;
