@@ -110,6 +110,25 @@
                                Visibility="Collapsed"
                                TextWrapping="Wrap"/>
 
+                    <StackPanel x:Name="DownloadControlPanel"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                Visibility="Collapsed">
+                        <Button x:Name="PauseResumeButton"
+                                Content="暂停"
+                                Click="PauseResume_Click"/>
+                        <TextBlock Text="限速（KB/s，0=不限）"
+                                   VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <NumberBox x:Name="SpeedLimitBox"
+                                   Value="0"
+                                   Minimum="0"
+                                   Maximum="100000"
+                                   SmallChange="100"
+                                   Width="140"
+                                   ValueChanged="SpeedLimitBox_ValueChanged"/>
+                    </StackPanel>
+
                     <Button x:Name="InstallButton"
                             Content="下载并安装更新"
                             HorizontalAlignment="Left"

@@ -15,6 +15,7 @@ namespace ShutdownTimer.Pages
     {
         private UpdateCheckResult _update;
         private bool _loading;
+        private bool _downloadRunning;
 
         public UpdatePage()
         {
@@ -264,6 +265,11 @@ namespace ShutdownTimer.Pages
             if (_update == null || string.IsNullOrEmpty(_update.DownloadUrl)) return;
 
             InstallButton.IsEnabled = false;
+            _downloadRunning = true;
+            DownloadControlPanel.Visibility = Visibility.Visible;
+            PauseResumeButton.Content = Loc.T("暂停");
+            UpdateService.ResumeDownload();
+            UpdateService.SpeedLimitKBps = double.IsNaN(SpeedLimitBox.Value) ? 0 : (int)Math.Max(0, SpeedLimitBox.Value);
             DownloadProgress.Visibility = Visibility.Visible;
             DownloadProgress.Value = 0;
             DownloadInfoText.Visibility = Visibility.Visible;
@@ -351,9 +357,35 @@ namespace ShutdownTimer.Pages
             }
             finally
             {
+                _downloadRunning = false;
+                UpdateService.ResumeDownload();
+                DownloadControlPanel.Visibility = Visibility.Collapsed;
                 InstallButton.IsEnabled = true;
                 DownloadProgress.Visibility = Visibility.Collapsed;
             }
+        }
+
+        private void PauseResume_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_downloadRunning) return;
+            if (UpdateService.IsDownloadPaused)
+            {
+                UpdateService.ResumeDownload();
+                PauseResumeButton.Content = Loc.T("暂停");
+                StatusText.Text = Loc.T("继续下载…");
+            }
+            else
+            {
+                UpdateService.PauseDownload();
+                PauseResumeButton.Content = Loc.T("继续");
+                StatusText.Text = Loc.T("已暂停下载。点击「继续」恢复。");
+            }
+        }
+
+        private void SpeedLimitBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            double v = SpeedLimitBox.Value;
+            UpdateService.SpeedLimitKBps = double.IsNaN(v) ? 0 : (int)Math.Max(0, Math.Min(100000, v));
         }
 
         private async Task<string> DownloadWithProgressAsync(string? manualUrl)

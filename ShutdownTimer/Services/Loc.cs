@@ -858,6 +858,11 @@ namespace ShutdownTimer.Services
             Add("状态历史（最近 2 分钟）", "狀態歷史（最近 2 分鐘）", "Status history (last 2 minutes)", "状態履歴（直近 2 分間）", "상태 기록(최근 2분)");
             Add("蓝色：内存占用　橙色：CPU 使用率（每 2 秒采样一次）", "藍色：記憶體佔用　橙色：CPU 使用率（每 2 秒取樣一次）", "Blue: memory usage   Orange: CPU usage (sampled every 2 s)", "青：メモリ使用率　オレンジ：CPU 使用率（2 秒ごとにサンプリング）", "파랑: 메모리 사용량   주황: CPU 사용률(2초마다 샘플링)");
             Add("内存 {0:0}% · CPU {1:0}% · 采样 {2} 次", "記憶體 {0:0}% · CPU {1:0}% · 取樣 {2} 次", "Memory {0:0}% · CPU {1:0}% · {2} samples", "メモリ {0:0}% · CPU {1:0}% · {2} 回サンプル", "메모리 {0:0}% · CPU {1:0}% · {2}회 샘플");
+            Add("暂停", "暫停", "Pause", "一時停止", "일시 중지");
+            Add("继续", "繼續", "Resume", "再開", "계속");
+            Add("限速（KB/s，0=不限）", "限速（KB/s，0=不限）", "Speed limit (KB/s, 0 = unlimited)", "速度制限（KB/s、0 = 無制限）", "속도 제한(KB/s, 0 = 무제한)");
+            Add("继续下载…", "繼續下載…", "Resuming download…", "ダウンロードを再開しています…", "다운로드를 계속합니다…");
+            Add("已暂停下载。点击「继续」恢复。", "已暫停下載。點擊「繼續」恢復。", "Download paused. Click \"Resume\" to continue.", "ダウンロードを一時停止しました。「再開」をクリックして続けてください。", "다운로드가 일시 중지되었습니다. \"계속\"을 클릭하면 이어집니다.");
         }
 
         private static void Add(string zh, string tw, string en, string ja, string ko)

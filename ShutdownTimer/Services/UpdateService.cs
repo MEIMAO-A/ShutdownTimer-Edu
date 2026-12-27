@@ -344,22 +344,29 @@ namespace ShutdownTimer.Services
             return list.ToArray();
         }
 
-        private static string CreateTempZipPath()
+        /// <summary>固定的部分下载文件：同一版本的残留文件可用于断点续传（大小不同则丢弃）。</summary>
+        private static string CreateTempZipPath(long expectedSize = 0)
         {
             string tempDir = Path.Combine(Path.GetTempPath(), "ShutdownTimerUpdate");
             Directory.CreateDirectory(tempDir);
-
+            string partial = Path.Combine(tempDir, "update_partial.zip");
+            string meta = partial + ".size";
             try
             {
-                foreach (var old in Directory.GetFiles(tempDir, "update_*.zip"))
+                if (File.Exists(partial))
                 {
-                    try { File.Delete(old); } catch { }
+                    string saved = File.Exists(meta) ? File.ReadAllText(meta).Trim() : "";
+                    bool sameSize = string.IsNullOrEmpty(saved) || saved == expectedSize.ToString();
+                    long len = new FileInfo(partial).Length;
+                    if (!sameSize || (expectedSize > 0 && len > expectedSize))
+                    {
+                        File.Delete(partial);
+                    }
                 }
+                if (expectedSize > 0) File.WriteAllText(meta, expectedSize.ToString());
             }
             catch { }
-
-            return Path.Combine(tempDir,
-                $"update_{DateTime.Now:yyyyMMddHHmmss}_{Guid.NewGuid().ToString("N").Substring(0, 6)}.zip");
+            return partial;
         }
 
         public static async Task<string> DownloadUpdateAsync(
@@ -371,7 +378,7 @@ namespace ShutdownTimer.Services
             if (string.IsNullOrWhiteSpace(downloadUrl))
                 throw new ArgumentException("下载地址为空", nameof(downloadUrl));
 
-            string tempPath = CreateTempZipPath();
+            string tempPath = CreateTempZipPath(expectedSize);
             var candidates = BuildDownloadCandidates(downloadUrl);
             Exception? lastEx = null;
 
@@ -392,7 +399,7 @@ namespace ShutdownTimer.Services
                 {
                     lastEx = ex;
                     ReportDownloadProgress(progress, 0, 0, expectedSize, 0);
-                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                    // 保留已下载的部分文件：下一个源 / 下次重试可断点续传
                 }
             }
 
@@ -410,7 +417,7 @@ namespace ShutdownTimer.Services
             if (string.IsNullOrWhiteSpace(url))
                 throw new ArgumentException("下载地址为空", nameof(url));
 
-            string tempPath = CreateTempZipPath();
+            string tempPath = CreateTempZipPath(expectedSize);
             try
             {
                 await DownloadOneAsync(url.Trim(), tempPath, expectedSize, progress, ct).ConfigureAwait(false);
@@ -418,7 +425,7 @@ namespace ShutdownTimer.Services
             }
             catch
             {
-                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                // 保留部分文件，便于断点续传
                 throw;
             }
         }
@@ -439,7 +446,17 @@ namespace ShutdownTimer.Services
             catch { }
         }
 
-        /// <summary>从单个地址下载。连接/响应头阶段 20 秒超时，避免坏镜像卡住；校验文件大小；报告进度与速度。</summary>
+        // ==================== 下载控制：暂停 / 继续 / 限速 / 断点续传 ====================
+
+        private static readonly ManualResetEventSlim _pauseGate = new(true);
+        public static bool IsDownloadPaused => !_pauseGate.IsSet;
+        public static void PauseDownload() => _pauseGate.Reset();
+        public static void ResumeDownload() => _pauseGate.Set();
+        /// <summary>限速（KB/s）；0 = 不限速。</summary>
+        public static int SpeedLimitKBps { get; set; } = 0;
+
+        /// <summary>从单个地址下载。连接/响应头阶段 20 秒超时，避免坏镜像卡住；校验文件大小；报告进度与速度。
+        /// 若 tempPath 已有部分文件，会带 Range 头尝试断点续传（服务器不支持则从头下载）。</summary>
         private static async Task DownloadOneAsync(
             string url,
             string tempPath,
@@ -447,39 +464,68 @@ namespace ShutdownTimer.Services
             IProgress<UpdateDownloadProgress>? progress,
             CancellationToken ct)
         {
+            long existing = 0;
+            try { if (File.Exists(tempPath)) existing = new FileInfo(tempPath).Length; } catch { }
+            if (expectedSize > 0 && existing >= expectedSize) existing = 0;
+
             using var headersCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             headersCts.CancelAfter(TimeSpan.FromSeconds(20));
 
-            using var response = await _http.GetAsync(url,
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (existing > 0) request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(existing, null);
+            using var response = await _http.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, headersCts.Token).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
 
             long totalBytes = response.Content.Headers.ContentLength ?? -1L;
 
-            if (expectedSize > 0 && totalBytes > 0 && totalBytes != expectedSize)
-                throw new InvalidOperationException(
-                    $"下载大小不符（期望 {expectedSize}，实际 {totalBytes}）");
+            if (existing > 0 && response.StatusCode == System.Net.HttpStatusCode.PartialContent)
+            {
+                // 206：从已有偏移继续写
+                if (expectedSize > 0 && totalBytes > 0 && existing + totalBytes != expectedSize)
+                    throw new InvalidOperationException(
+                        $"续传大小不符（已有 {existing}，剩余 {totalBytes}，期望 {expectedSize}）");
+            }
+            else
+            {
+                response.EnsureSuccessStatusCode();
+                if (existing > 0) existing = 0; // 服务器不支持 Range（200）→ 从头下载
+                if (expectedSize > 0 && totalBytes > 0 && totalBytes != expectedSize)
+                    throw new InvalidOperationException(
+                        $"下载大小不符（期望 {expectedSize}，实际 {totalBytes}）");
+            }
 
-            long reportTotal = totalBytes > 0 ? totalBytes : expectedSize;
-            ReportDownloadProgress(progress, 0, 0, reportTotal, 0);
+            long reportTotal = expectedSize > 0 ? expectedSize : (totalBytes > 0 ? existing + totalBytes : -1L);
+            ReportDownloadProgress(progress, reportTotal > 0 ? existing * 100.0 / reportTotal : 0, existing, reportTotal, 0);
 
             using (var contentStream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            using (var fileStream = new FileStream(tempPath, FileMode.Create,
+            using (var fileStream = new FileStream(tempPath, existing > 0 ? FileMode.Append : FileMode.Create,
                 FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
                 byte[] buffer = new byte[81920];
-                long totalRead = 0L;
+                long totalRead = existing;
                 int bytesRead;
                 var sw = Stopwatch.StartNew();
                 double lastReportAt = 0;
-                long lastReportBytes = 0;
+                long lastReportBytes = existing;
                 double smoothedSpeed = 0;
+                long limitBytesPerSec = (long)Math.Max(0, SpeedLimitKBps) * 1024;
 
                 while ((bytesRead = await contentStream.ReadAsync(buffer, 0, buffer.Length, ct)
                     .ConfigureAwait(false)) > 0)
                 {
                     await fileStream.WriteAsync(buffer, 0, bytesRead, ct).ConfigureAwait(false);
                     totalRead += bytesRead;
+
+                    // 暂停：阻塞直到点击「继续」，可被取消
+                    _pauseGate.Wait(ct);
+
+                    // 限速：按累计字节应耗时与已耗时比较，超前就等一会
+                    if (limitBytesPerSec > 0)
+                    {
+                        double ahead = (totalRead - existing) / (double)limitBytesPerSec - sw.Elapsed.TotalSeconds;
+                        if (ahead > 0.01)
+                            await Task.Delay(TimeSpan.FromSeconds(Math.Min(ahead, 1.0)), ct).ConfigureAwait(false);
+                    }
 
                     double now = sw.Elapsed.TotalSeconds;
                     if (reportTotal > 0 && progress != null && (now - lastReportAt >= 0.2 || totalRead >= reportTotal))
@@ -497,11 +543,13 @@ namespace ShutdownTimer.Services
 
                 await fileStream.FlushAsync(ct).ConfigureAwait(false);
 
+                if (expectedSize > 0 && totalRead != expectedSize)
+                    throw new InvalidOperationException($"下载不完整（{totalRead}/{expectedSize}），可重试续传");
+
                 if (reportTotal <= 0) reportTotal = totalRead;
                 ReportDownloadProgress(progress, 100.0, totalRead, reportTotal, smoothedSpeed);
             }
         }
-
         // ==================== SHA256 校验 ====================
 
         public static bool VerifySha256(string filePath, string? expectedSha256)
